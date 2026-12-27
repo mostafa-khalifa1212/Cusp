@@ -1,0 +1,2 @@
+# Local development only: npx supabase start
+project_id = "cusp"

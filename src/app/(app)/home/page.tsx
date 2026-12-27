@@ -1,0 +1,53 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { Bar, Box, Fig, SheetBg } from '@/components/ui'
+import { addDays, dayName, hours, pct, plural, secs, share } from '@/lib/format'
+import { getStats, requireProfile } from '@/lib/supabase/server'
+
+export const metadata: Metadata = { title: 'Home' }
+export default async function Home() {
+  const [me, s] = await Promise.all([requireProfile(), getStats()])
+  const by = new Map(s.days.map((d) => [d.day, d.n]))
+  const week = Array.from({ length: 7 }, (_, i) => addDays(s.today, i - 6))
+  const left = Math.max(0, s.goal - s.solved_today)
+  const open = s.sessions.find((x) => !x.finished_at)
+  const weak = s.topics.filter((t) => t.correct / t.graded < 0.7).slice(0, 4)
+  return (
+    <div className="stack lg">
+      <section className="sheet today"><SheetBg />
+        <div className="stack">
+          <h1>Hello, {me.full_name.split(' ')[0]}</h1>
+          <p>{left ? `${plural(left, 'more question')} today ${s.streak ? 'keeps your streak alive' : 'starts a new streak'}.` : 'Today is counted. Anything more is a bonus.'}</p>
+          <Bar value={share(s.solved_today, s.goal)} label={`${s.solved_today} of ${s.goal} solved today`} />
+          <p className="small">{s.solved_today} of {s.goal} solved today</p>
+          <div style={{ marginTop: 8 }}>{open ? <Link className="big" href={`/session/${open.id}`}>Carry on, {open.answered} of {open.total}</Link> : <Link className="big" href="/practice">Start solving</Link>}</div>
+        </div>
+        <div className="stack">
+          <div className="row"><span className="n">{s.streak}</span><span className="hand">{s.streak === 1 ? 'day in a row' : 'days in a row'}<br />best ever: {s.best_streak}</span></div>
+          <div className="days">{week.map((d) => <div key={d}><i className={(by.get(d) ?? 0) >= s.goal ? 'on' : ''} title={dayName(d)}>{by.get(d) ?? 0}</i>{dayName(d, { weekday: 'short' })}</div>)}</div>
+        </div>
+      </section>
+
+      <div className="figures" style={{ margin: '14px 0' }}>
+        <Fig n={s.solved.toLocaleString('en')} label="questions solved" note={`${s.solved_week} this week`} />
+        <Fig n={pct(s.correct, s.graded)} label="answered correctly" note={`${pct(s.correct_week, s.graded_week)} this week`} />
+        <Fig n={secs(s.avg_ms)} label="average per question" note={`${secs(s.avg_ms_week)} this week`} />
+        <Fig n={hours(s.total_ms)} label="time spent solving" />
+      </div>
+
+      <section className="stack">
+        <h2>Your subjects</h2>
+        <Box>{s.subjects.map((x) => (
+          <div className="subj" key={x.id}><h3><Link href={`/practice?subject=${x.id}`}>{x.name}</Link></h3><Bar value={share(x.done, x.total)} label={`${x.done} of ${x.total} questions done`} /><span><b>{x.done}</b>/{x.total} done</span><span><b>{pct(x.correct, x.graded)}</b> right</span><span><b>{secs(x.avg_ms)}</b> each</span></div>
+        ))}</Box>
+      </section>
+
+      {weak.length > 0 && <section className="stack">
+        <h2>Worth another look</h2>
+        <Box><table><thead><tr><th>Topic</th><th className="n">Correct</th><th><span className="sr">Practise</span></th></tr></thead><tbody>
+          {weak.map((t) => <tr key={t.id}><td><b>{t.name}</b><br /><span className="soft small">{t.subject}</span></td><td className="n">{pct(t.correct, t.graded)}</td><td className="n"><Link className="btn sm" href={`/practice?subject=${t.subject_id}&topic=${t.id}`}>Practise</Link></td></tr>)}
+        </tbody></table></Box>
+      </section>}
+    </div>
+  )
+}

@@ -1,0 +1,24 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { parse } from '../src/lib/import.ts'
+
+test('reads topics, notes, multi-line stems and written questions', () => {
+  const r = parse(`# First topic\nQ1: Which one?\nI) one\nII) two\nA) red >> not red\n*B) blue\nC. green\nExplanation: because\nA) is a trap\n\nQ: Compare x and y\nType: compare\nModel answer:\nx is\ny is\n# Second\nQ: Again?\nA) 1\nB) 2\nAnswer: A`)
+  assert.deepEqual(r.map((x) => x.error), [null, null, null])
+  assert.equal(r[0].q.stem, 'Which one?\nI) one\nII) two')
+  assert.deepEqual(r[0].q.options, [{ body: 'red', is_correct: false, wrong_note: 'not red' }, { body: 'blue', is_correct: true, wrong_note: '' }, { body: 'green', is_correct: false, wrong_note: '' }])
+  assert.equal(r[0].q.explanation, 'because\nA) is a trap')
+  assert.deepEqual([r[1].q.type, r[1].q.model_answer, r[1].q.topic], ['compare', 'x is\ny is', 'First topic'])
+  assert.deepEqual([r[2].q.topic, r[2].q.options[0].is_correct], ['Second', true])
+})
+test('explains what is wrong instead of guessing', () => {
+  assert.deepEqual(parse('Q: a\nA) 1\nB) 2\nQ: b\n*A) 1\n*B) 2\nQ: c\nType: justify\nQ: d\nType: essay').map((x) => x.error), ['No option is marked correct', 'More than one option is marked correct', 'The model answer is missing', '"essay" is not a question type'])
+  assert.match(parse('hello')[0].error!, /outside a question/)
+})
+test('reads spreadsheets with quotes, line breaks and gaps', () => {
+  const r = parse('topic,question,a,b,c,correct,why_a,explanation\nT,"Say ""hi"", then\nwhat?",one,,three,C,"no, never",ok\n,Bad,x,y,,D,,\n')
+  assert.equal(r[0].q.stem, 'Say "hi", then\nwhat?')
+  assert.deepEqual(r[0].q.options.map((o) => [o.body, o.is_correct, o.wrong_note]), [['one', false, 'no, never'], ['three', true, '']])
+  assert.deepEqual(r.map((x) => x.error), [null, 'No option is marked correct'])
+  assert.equal(parse('topic\tquestion\ta\tb\tcorrect\nT\tHm?\t1\t2\tb')[0].error, null)
+})
