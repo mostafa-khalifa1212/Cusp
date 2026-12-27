@@ -8,10 +8,9 @@ export const dynamic = 'force-dynamic'
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const me = await requireProfile()
   const links: [string, string][] = [['/home', 'Home'], ['/practice', 'Practice'], ['/progress', 'Progress'], ['/parties', 'Parties'], ['/account', 'Account']]
-  if (me.role !== 'student') links.push(['/admin', 'Admin'])
   return (
     <>
-      <header className="hdr"><div className="wrap top app"><Link className="logo" href="/home">{SITE.name}</Link><Nav label="Main" links={links} /></div></header>
+      <header className="hdr"><div className="wrap top app"><Link className="logo" href="/home">{SITE.name}</Link><Nav label="Main" links={links} />{me.role !== 'student' && <Link className="btn sm" href="/admin">Admin</Link>}</div></header>
       <main className="wrap page">{children}</main>
     </>
   )
