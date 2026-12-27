@@ -6,6 +6,7 @@ import './globals.css'
 export const metadata: Metadata = {
   title: { default: SITE.name, template: `%s | ${SITE.name}` },
   description: `Question practice for ${SITE.audience}, with your accuracy, timing and streak on every subject.`,
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
 }
 export const viewport: Viewport = { themeColor: '#f4f2ec', width: 'device-width', initialScale: 1 }
 

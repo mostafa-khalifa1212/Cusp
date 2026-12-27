@@ -39,7 +39,7 @@ Your callback address, needed twice below, is `https://YOUR-PROJECT.supabase.co/
 
 ## 3. Google sign-in
 
-1. At console.cloud.google.com, set up the OAuth consent screen (External) and **publish** it. While it is in testing, only the test users you list can sign in.
+1. At console.cloud.google.com, set up the OAuth consent screen (External) and **publish** it. Homepage: `https://YOUR-SITE`. Privacy policy: `https://YOUR-SITE/privacy`. Terms: `https://YOUR-SITE/terms`. Leave the logo empty to publish at once; adding one (`public/logo.png`) makes Google review the app first. While it is in testing, only the test users you list can sign in.
 2. Create an **OAuth client ID** of type Web application, with the callback address above as an authorised redirect URI.
 3. In Supabase, turn on the **Google** provider with that client ID and secret.
 
@@ -51,7 +51,8 @@ When the faculty approves Microsoft sign-in, set `microsoftReady` to `true` in `
 
 1. Import this repository at vercel.com.
 2. Add two environment variables: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-3. Deploy, and copy the site's address.
+3. Optionally add `NEXT_PUBLIC_CONTACT_EMAIL`, the address shown on the privacy and terms pages.
+4. Deploy, and copy the site's address.
 
 ## 5. Connect the two
 

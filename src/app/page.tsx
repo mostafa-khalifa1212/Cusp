@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { LegalLinks } from '@/components/Legal'
 import { TryQuestion } from '@/components/TryQuestion'
 import { Bar, Box, Fig, Ink, SheetBg } from '@/components/ui'
 import { SITE } from '@/lib/config'
@@ -58,7 +59,7 @@ export default async function Landing() {
           <TryQuestion />
         </section>
       </main>
-      <footer className="footer"><div className="wrap row"><b>{SITE.name}</b><span className="soft">Made by a student. Not an official {SITE.university} University site.</span><Link className="link push" href={cta.href}>{cta.text}</Link></div></footer>
+      <footer className="footer"><div className="wrap row"><b>{SITE.name}</b><span className="soft">Made by a student. Not an official {SITE.university} University site.</span><span className="row push"><LegalLinks /></span></div></footer>
     </>
   )
 }

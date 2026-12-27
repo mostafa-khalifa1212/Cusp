@@ -167,3 +167,4 @@ dialog { border: 0; padding: 0; background: none; width: min(460px, calc(100% - 
 .qlist > a { display: block; text-decoration: none; padding: 14px 0; border-top: 1.5px solid var(--line); } .qlist > a:first-child { border-top: 0; } .qlist > a:hover .qs { text-decoration: underline; } .qs { font-weight: 650; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 6px; }
 code, .mono { font: 500 14.5px/1.6 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0; }
 .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--line); } .dot.on { background: var(--ok); }
+.legal { max-width: 800px; display: grid; gap: 22px; } .legal .box h2 { font-size: 27px; margin-top: 16px; } .legal ul { margin: 0; padding-left: 22px; display: grid; gap: 8px; } .legal .box .link { padding: 0; overflow-wrap: anywhere; }

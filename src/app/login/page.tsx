@@ -20,6 +20,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <div className="stack"><h1>Sign in</h1>{SITE.microsoftReady ? <p>Use your faculty Microsoft 365 account, the one ending in <b>@{SITE.domain}</b>, or a Google account.</p> : <p>Use your Google account. Always pick the same one, because your progress is saved to it.</p>}</div>
           {error && <p className="err" role="alert">{ERR[error] ?? ERR.failed}</p>}
           {configured ? <SignIn next={typeof next === 'string' ? next : '/home'} /> : <p className="err">Cusp is not connected to its database yet. Follow SETUP.md.</p>}
+          <p className="soft small">By signing in you agree to the <Link href="/terms">terms of service</Link> and the <Link href="/privacy">privacy policy</Link>.</p>
         </Box>
       </main>
     </>
