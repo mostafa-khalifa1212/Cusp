@@ -5,7 +5,7 @@ Do these in order. Keep a note open for the values you copy.
 ## 1. Supabase
 
 1. Create a project at supabase.com. The Frankfurt region is a good choice for Egypt.
-2. Open **SQL Editor**, paste all of `supabase/migrations/0001_cusp.sql`, and run it once.
+2. Open **SQL Editor**, paste all of `supabase/migrations/0001_cusp.sql`, and run it once. Then do the same with each later file in that folder, in number order.
 3. Make yourself the owner **before you first sign in**. Run this with your own emails, in lower case:
 
    ```sql
@@ -37,13 +37,15 @@ Your callback address, needed twice below, is `https://YOUR-PROJECT.supabase.co/
 
 **If students see "Need admin approval"**, the university blocks outside apps. The faculty's IT department has to approve Cusp once, for everyone. Test with one classmate before announcing it.
 
-## 3. Google sign-in (admins on Gmail)
+## 3. Google sign-in
 
-1. At console.cloud.google.com, set up the OAuth consent screen (External) and **publish** it.
+1. At console.cloud.google.com, set up the OAuth consent screen (External) and **publish** it. While it is in testing, only the test users you list can sign in.
 2. Create an **OAuth client ID** of type Web application, with the callback address above as an authorised redirect URI.
 3. In Supabase, turn on the **Google** provider with that client ID and secret.
 
-Only emails on the admin list can join this way. Everyone else is refused.
+Anyone with a Google account can join as a student. Only accounts in `access_list` can open the admin pages. To stop new Google sign-ups later, run `update public.app_settings set google_open = false;`. People who already joined stay.
+
+When the faculty approves Microsoft sign-in, set `microsoftReady` to `true` in `src/lib/config.ts`.
 
 ## 4. Vercel
 

@@ -27,5 +27,14 @@ export type Stats = {
 }
 export type Party = { id: string; name: string; code: string; mine: boolean; members: { id: string; name: string; me: boolean; owner: boolean; streak: number; solved: number; graded: number; correct: number; total_ms: number }[] }
 
+export type Person = { id: string; name: string; email: string; role: Role; joined: string; last_seen: string | null; online: boolean; solved: number; solved_week: number; graded: number; correct: number; total_ms: number; streak: number }
+export type PersonDetail = Pick<Person, 'id' | 'name' | 'email' | 'role' | 'joined' | 'last_seen' | 'online'> & { providers: string[]; stats: Stats }
+export type Activity = {
+  solved: number; solved_today: number; active_today: number; graded: number; correct: number; avg_ms: number | null; total_ms: number; joined_week: number; online_count: number
+  online: { id: string; name: string; email: string; last_seen: string; solving: { mode: Mode; subject: string | null } | null }[]
+  days: { day: string; n: number; people: number }[]
+  subjects: { id: string; name: string; solved: number; graded: number; correct: number; avg_ms: number | null }[]
+}
+
 export type OptionDraft = { id?: string; body: string; is_correct: boolean; wrong_note: string }
 export type QuestionDraft = { type: QType; stem: string; topic?: string; options: OptionDraft[]; model_answer: string; explanation: string }

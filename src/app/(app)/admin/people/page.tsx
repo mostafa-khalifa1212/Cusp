@@ -1,30 +1,38 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { AdminForm, RemoveAdmin } from '@/components/AdminLists'
-import { Box } from '@/components/ui'
-import { plural, stamp } from '@/lib/format'
-import { requireAdmin, server } from '@/lib/supabase/server'
-import type { Role } from '@/lib/types'
+import { AutoRefresh } from '@/components/Live'
+import { Box, Online } from '@/components/ui'
+import { ago, hours, pct, plural } from '@/lib/format'
+import { call, requireAdmin, server } from '@/lib/supabase/server'
+import type { Person } from '@/lib/types'
 
 export const metadata: Metadata = { title: 'People' }
-export default async function People({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const [me, { q }, db] = await Promise.all([requireAdmin(), searchParams, server()])
-  const term = (q ?? '').trim().replace(/[\\%_,()"]/g, ' ').trim()
-  let find = db.from('profiles').select('id,email,full_name,role,created_at', { count: 'exact' }).order('created_at', { ascending: false }).limit(100)
-  if (term) find = find.or(`email.ilike.%${term}%,full_name.ilike.%${term}%`)
-  const [access, people] = await Promise.all([db.from('access_list').select('email,role').order('role', { ascending: false }).order('email'), find])
-  if (access.error || people.error) throw new Error((access.error ?? people.error)!.message)
+const SORT = { seen: 'Last online', week: 'Most solved this week', solved: 'Most solved ever', correct: 'Highest % correct', joined: 'Newest' }
+export default async function People({ searchParams }: { searchParams: Promise<{ q?: string; sort?: string; page?: string }> }) {
+  const [me, sp, db] = await Promise.all([requireAdmin(), searchParams, server()])
+  const q = String(sp.q ?? '').trim(), sort = Object.hasOwn(SORT, String(sp.sort)) ? String(sp.sort) : 'seen', page = Math.min(10000, Math.max(1, Math.floor(Number(sp.page)) || 1))
+  const [access, list] = await Promise.all([
+    db.from('access_list').select('email,role').order('role', { ascending: false }).order('email'),
+    call<{ count: number; people: Person[] }>('admin_people', { p_search: q, p_sort: sort, p_page: page }),
+  ])
+  if (access.error) throw new Error(access.error.message)
   const joined = new Set((await db.from('profiles').select('email').in('email', access.data.map((a) => a.email))).data?.map((p) => p.email))
   const owner = me.role === 'owner'
+  const to = (n: number) => `/admin/people?${new URLSearchParams({ q, sort, page: String(n) })}`
   return (
     <div className="stack lg">
+      <AutoRefresh />
       <h1>People</h1>
-      <Box className="stack"><h2>Admins</h2><p className="soft">Admins write and edit questions, subjects and topics. Only an owner can add or remove admins.</p>
+      <Box className="stack"><h2>Everyone</h2>
+        <form className="row"><input className="field" type="search" name="q" aria-label="Search people" placeholder="Name or email" defaultValue={q} style={{ flex: '1 1 200px', width: 'auto' }} /><select className="field" name="sort" aria-label="Sort by" defaultValue={sort} style={{ width: 'auto' }}>{Object.entries(SORT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select><button className="btn">Show</button></form>
+        <p className="soft">{plural(list.count, 'person', 'people')}. Open a name for full statistics.</p>
+        <div className="scroll"><table style={{ minWidth: 780 }}><thead><tr><th>Name</th><th className="n">Last online</th><th className="n">This week</th><th className="n">Solved</th><th className="n">Correct</th><th className="n">Streak</th><th className="n">Time</th></tr></thead>
+          <tbody>{list.people.map((p) => <tr key={p.id}><td style={{ overflowWrap: 'anywhere' }}><Link href={`/admin/people/${p.id}`}><b>{p.name || p.email}</b></Link> {p.role !== 'student' && <span className="tag">{p.role === 'owner' ? 'Owner' : 'Admin'}</span>}<br /><span className="soft small">{p.email}</span></td><td className="n">{p.online ? <><Online on /> Online</> : ago(p.last_seen)}</td><td className="n">{p.solved_week}</td><td className="n">{p.solved.toLocaleString('en')}</td><td className="n">{pct(p.correct, p.graded)}</td><td className="n">{p.streak}</td><td className="n">{hours(p.total_ms)}</td></tr>)}</tbody></table></div>
+        {(page > 1 || list.count > page * 50) && <div className="row">{page > 1 && <Link className="btn sm" href={to(page - 1)}>Previous</Link>}{list.count > page * 50 && <Link className="btn sm push" href={to(page + 1)}>Next</Link>}</div>}</Box>
+      <Box className="stack"><h2>Admins</h2><p className="soft">Only these accounts can open the admin pages. They write questions and see everyone’s statistics. Only an owner can add or remove admins.</p>
         <table><tbody>{access.data.map((a) => <tr key={a.email}><td style={{ overflowWrap: 'anywhere' }}><b>{a.email}</b>{!joined.has(a.email) && <span className="soft small"><br />Has not signed in yet</span>}</td><td className="n">{a.role === 'owner' ? <span className="tag gold">Owner</span> : owner ? <RemoveAdmin email={a.email} /> : <span className="tag">Admin</span>}</td></tr>)}</tbody></table>
         {owner && <AdminForm />}</Box>
-      <Box className="stack"><h2>Everyone</h2>
-        <form className="row"><input className="field" type="search" name="q" aria-label="Search people" placeholder="Name or email" defaultValue={q} style={{ flex: '1 1 200px', width: 'auto' }} /><button className="btn">Search</button></form>
-        <p className="soft">{plural(people.count ?? 0, 'person', 'people')}{(people.count ?? 0) > 100 ? ', showing the newest 100' : ''}</p>
-        <table><thead><tr><th>Name</th><th className="n">Joined</th></tr></thead><tbody>{people.data.map((p) => <tr key={p.id}><td style={{ overflowWrap: 'anywhere' }}><b>{p.full_name}</b> {(p.role as Role) !== 'student' && <span className="tag">{p.role === 'owner' ? 'Owner' : 'Admin'}</span>}<br /><span className="soft small">{p.email}</span></td><td className="n">{stamp(p.created_at)}</td></tr>)}</tbody></table></Box>
     </div>
   )
 }

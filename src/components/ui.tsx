@@ -7,3 +7,4 @@ export const Bar = ({ value, label, gold }: { value: number; label: string; gold
   <div className={`bar${gold ? ' gold' : ''}`} role="img" aria-label={label}><i style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>
 )
 export const Fig = ({ n, label, note }: { n: ReactNode; label: string; note?: string }) => <div className="fig"><b>{n}</b><span>{label}</span>{note && <small>{note}</small>}</div>
+export const Online = ({ on }: { on: boolean }) => <span className={`dot${on ? ' on' : ''}`} aria-hidden="true" />

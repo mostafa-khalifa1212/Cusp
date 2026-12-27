@@ -22,11 +22,13 @@ before(async () => {
 })
 
 test('only the right people can create an account', () => {
-  assert.throws(() => addUser(`x-${tag}@gmail.com`, 'X', 'google'), /cusp_not_allowed/)
   assert.throws(() => addUser(`x-${tag}@gmail.com`, 'X', 'azure'), /cusp_not_allowed/)
   assert.throws(() => addUser(`x-${tag}@dent.asu.edu.eg.evil.com`, 'X', 'azure'), /cusp_not_allowed/)
   assert.throws(() => addUser(`x-${tag}@dent.asu.edu.eg`, 'X', 'email'), /cusp_not_allowed/)
-  assert.throws(() => addUser(`x-${tag}@dent.asu.edu.eg`, 'X', 'google'), /cusp_not_allowed/)
+  addUser(`g-${tag}@gmail.com`, 'G', 'google')
+  assert.equal(sql(`select role from public.profiles where email = 'g-${tag}@gmail.com'`), 'student')
+  sql('update public.app_settings set google_open = false')
+  try { assert.throws(() => addUser(`h-${tag}@gmail.com`, 'H', 'google'), /cusp_not_allowed/) } finally { sql('update public.app_settings set google_open = true') }
 })
 test('signed-out visitors get nothing', async () => {
   const c = createClient(URL_, ANON, { auth: { persistSession: false } })
@@ -108,7 +110,20 @@ test('owners grant and remove admins; admins cannot', async () => {
   await fails(owner.from('access_list').insert({ email: `z-${tag}@a.com`, role: 'owner' }))
   addUser(E.late, 'Late', 'google'); const late = await signIn(E.late); await ok(late.rpc('admin_overview'))
   await ok(owner.from('access_list').delete().in('email', [E.s2, E.late]))
-  await fails(s2.rpc('admin_overview'), /Admins only/); await ok(s2.rpc('my_stats')); await fails(late.rpc('my_stats'), /sign in/)
+  await fails(s2.rpc('admin_overview'), /Admins only/); await ok(s2.rpc('my_stats')); await ok(late.rpc('my_stats'))
+})
+test('admins see who is online and everyone\'s statistics; students cannot', async () => {
+  for (const [f, a] of [['admin_people'], ['admin_activity'], ['admin_person', { p_user: sql(`select id from public.profiles where email='${E.s2}'`) }]]) await fails(s1.rpc(f, a), /Admins only/)
+  await fails(s1.schema('private').rpc('stats', {})); await fails(createClient(URL_, ANON).rpc('seen'))
+  const find = async () => (await ok(owner.rpc('admin_people', { p_search: E.s1.toUpperCase() }))).people
+  sql(`update public.profiles set last_seen_at = now() - interval '1 hour' where email = '${E.s1}'`)
+  assert.equal((await find())[0].online, false); await ok(s1.rpc('seen'))
+  const [p] = await find(), mine = await ok(s1.rpc('my_stats')); assert.equal(p.online, true)
+  assert.deepEqual([p.solved, p.graded, p.correct, p.streak], [mine.solved, mine.graded, mine.correct, mine.streak])
+  assert.deepEqual((await ok(owner.rpc('admin_person', { p_user: p.id }))).stats, mine)
+  await fails(s1.from('profiles').update({ last_seen_at: null }).eq('id', p.id))
+  const a = await ok(owner.rpc('admin_activity')); assert.equal(a.days.length, 14); assert.ok(a.online.some((x) => x.id === p.id)); assert.equal(a.days[13].n, a.solved_today)
+  for (const s of ['seen', 'week', 'solved', 'correct', 'joined']) await ok(owner.rpc('admin_people', { p_sort: s }))
 })
 test('parties show statistics to members only', async () => {
   const p = await ok(s1.rpc('create_party', { p_name: 'Night owls' })); const b = await ok(s1.rpc('party_board', { p_party: p }))

@@ -24,7 +24,7 @@ export default async function Landing() {
             <h1 className="enter">Solve it tonight. Know it in the exam.</h1>
             <p className="lede enter b">Question practice for {SITE.audience}. Cusp counts every answer, every second and every day, then shows you what to study next.</p>
             <div className="enter b"><Link className="big" href={cta.href}>{cta.text}</Link></div>
-            <p className="hand enter b">Free with your @{SITE.domain} account</p>
+            <p className="hand enter b">Free. Sign in with your {SITE.microsoftReady ? 'faculty' : 'Google'} account</p>
           </div>
           <div className="week drop" role="img" aria-label="Sample study record: a 12 day streak over 14 weeks, 312 solved, 78% correct, 48 seconds each">
             <span className="tape" />
@@ -44,7 +44,7 @@ export default async function Landing() {
         </section>
 
         <section className="rip"><div className="wrap split">
-          <div><h2 style={{ fontSize: 'clamp(38px, 5vw, 64px)' }}>Your numbers are private. Until you start a party.</h2><p>Make a study group, send the code to your friends, and compare the week. Only people in the party can see it.</p></div>
+          <div><h2 style={{ fontSize: 'clamp(38px, 5vw, 64px)' }}>Compare your week with friends. Only if you want to.</h2><p>Start a party and send the code to your friends. Other students see your numbers only inside a party you join. The people who run Cusp can see everyone’s.</p></div>
           <div className="box" style={{ color: 'var(--ink)' }}><Ink />
             <h3 style={{ marginBottom: 10 }}>Night owls, this week</h3>
             <table><thead><tr><th>Name</th><th className="n">Solved</th><th className="n">Correct</th><th className="n">Streak</th></tr></thead>

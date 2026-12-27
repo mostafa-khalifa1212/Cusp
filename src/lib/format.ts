@@ -18,4 +18,10 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocal
 /** Calendar days are plain YYYY-MM-DD strings from the database, already on Cairo time. */
 export const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
 export const dayName = (day: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' })
+/** How long ago, for times in the past */
+export const ago = (iso: string | null) => {
+  if (!iso) return 'never'
+  const m = Math.floor((Date.now() - Date.parse(iso)) / 60000)
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : m < 10080 ? plural(Math.floor(m / 1440), 'day') + ' ago' : stamp(iso)
+}
 export const stamp = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' })
