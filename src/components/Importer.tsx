@@ -28,7 +28,7 @@ export function Importer({ subjects }: { subjects: Subject[] }) {
   const good = rows.filter((r) => !r.error), bad = rows.filter((r) => r.error)
   const send = async (status: 'draft' | 'published') => {
     setBusy(true); setMsg(null)
-    const { data, error } = await browser().rpc('import_questions', { p_subject: subject, p_status: status, p_rows: good.map((r) => r.q) })
+    const { data, error } = await (await browser()).rpc('import_questions', { p_subject: subject, p_status: status, p_rows: good.map((r) => r.q) })
     setBusy(false)
     if (error) return setMsg([false, `Nothing was imported. ${error.message}`])
     setSrc(''); setMsg([true, `${plural(data, 'question')} ${status === 'draft' ? 'saved as drafts' : 'published'}.${bad.length ? ` ${bad.length} with problems were left out.` : ''}`]); router.refresh()

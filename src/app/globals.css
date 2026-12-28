@@ -168,3 +168,7 @@ dialog { border: 0; padding: 0; background: none; width: min(460px, calc(100% - 
 code, .mono { font: 500 14.5px/1.6 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0; }
 .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--line); } .dot.on { background: var(--ok); }
 .legal { max-width: 800px; display: grid; gap: 22px; } .legal .box h2 { font-size: 27px; margin-top: 16px; } .legal ul { margin: 0; padding-left: 22px; display: grid; gap: 8px; } .legal .box .link { padding: 0; overflow-wrap: anywhere; }
+.top nav a:has(.wait) { color: var(--blue); }
+.wait { position: fixed; z-index: 50; inset: 0 auto auto 0; height: 4px; width: 100%; background: var(--gold); transform-origin: 0 0; animation: wait 6s cubic-bezier(0.05, 0.8, 0.2, 1) both; pointer-events: none; }
+@keyframes wait { from { transform: scaleX(0.08); } to { transform: scaleX(0.92); } }
+.qlist > .ib + a { border-top: 0; } .qlist a h3 { line-height: 1.25; }

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+import { preload } from 'react-dom'
 import { SITE } from '@/lib/config'
 import './globals.css'
 
@@ -11,5 +12,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#f4f2ec', width: 'device-width', initialScale: 1 }
 
 export default function Root({ children }: { children: ReactNode }) {
+  for (const f of ['caslon-400', 'manrope']) preload(`/fonts/${f}.woff2`, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   return <html lang="en"><body>{children}</body></html>
 }

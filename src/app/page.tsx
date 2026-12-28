@@ -1,30 +1,28 @@
 import Link from 'next/link'
+import { Cta } from '@/components/Cta'
 import { LegalLinks } from '@/components/Legal'
 import { TryQuestion } from '@/components/TryQuestion'
 import { Bar, Box, Fig, Ink, SheetBg } from '@/components/ui'
 import { SITE } from '@/lib/config'
-import { getProfile } from '@/lib/supabase/server'
 
 const PROG = [[64, 79, 52], [38, 71, 47], [82, 88, 39], [51, 74, 44], [27, 66, 61]]
 // 14 sample weeks, busier towards today
 const CAL = Array.from({ length: 98 }, (_, i) => { const x = (i * 37 + (i % 7) * 11) % 10; return i > 85 ? (x > 6 ? 4 : 3) : x < 2 ? 0 : Math.min(3, 1 + Math.floor((x * (i + 30)) / 420)) })
 const PARTY = [['Nour', 96, '84%', 9], ['You', 81, '78%', 12], ['Omar', 64, '81%', 3], ['Salma', 40, '90%', 5]]
 
-export default async function Landing() {
-  const me = await getProfile().catch(() => null)
-  const cta = me ? { href: '/home', text: 'Back to studying' } : { href: '/login', text: 'Start solving' }
+export default function Landing() {
   return (
     <>
       <header className="hdr"><div className="wrap top">
         <Link className="logo" href="/">{SITE.name}</Link>
-        <nav aria-label="Main"><Link className="btn" href={cta.href}>{me ? 'Open Cusp' : 'Sign in'}</Link></nav>
+        <nav aria-label="Main"><Cta className="btn" text="Sign in" back="Open Cusp" /></nav>
       </div></header>
       <main>
         <section className="hero sheet"><SheetBg />
           <div>
             <h1 className="enter">Solve it tonight. Know it in the exam.</h1>
             <p className="lede enter b">Question practice for {SITE.audience}. Cusp counts every answer, every second and every day, then shows you what to study next.</p>
-            <div className="enter b"><Link className="big" href={cta.href}>{cta.text}</Link></div>
+            <div className="enter b"><Cta className="big" text="Start solving" back="Back to studying" /></div>
             <p className="hand enter b">Free. Sign in with your {SITE.microsoftReady ? 'faculty' : 'Google'} account</p>
           </div>
           <div className="week drop" role="img" aria-label="Sample study record: a 12 day streak over 14 weeks, 312 solved, 78% correct, 48 seconds each">

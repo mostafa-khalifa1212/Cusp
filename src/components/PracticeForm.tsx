@@ -28,14 +28,14 @@ export function PracticeForm({ subjects, subject: s0, topic: t0 }: { subjects: S
   useEffect(() => {
     let live = true
     setPool(null)
-    browser().rpc('count_pool', { p_subject: subject || null, p_topics: picked, p_filter: filter }).then(({ data, error }) => { if (live) { setPool(error ? 0 : data); setErr(error ? 'Could not count the questions. Check your connection.' : '') } })
+    browser().then((db) => db.rpc('count_pool', { p_subject: subject || null, p_topics: picked, p_filter: filter })).then(({ data, error }) => { if (live) { setPool(error ? 0 : data); setErr(error ? 'Could not count the questions. Check your connection.' : '') } })
     return () => { live = false }
   }, [subject, picked, filter])
 
   const mins = Math.round(Number(minutes)), badTime = mode === 'exam' && !(mins >= 1 && mins <= 360)
   const start = async () => {
     setBusy(true); setErr('')
-    const { data, error } = await browser().rpc('start_session', { p_subject: subject || null, p_topics: picked, p_mode: mode, p_count: count, p_filter: filter, p_minutes: mode === 'exam' ? mins : null })
+    const { data, error } = await (await browser()).rpc('start_session', { p_subject: subject || null, p_topics: picked, p_mode: mode, p_count: count, p_filter: filter, p_minutes: mode === 'exam' ? mins : null })
     if (error) { setErr(error.message); setBusy(false) } else router.push(`/session/${data}`)
   }
   return (

@@ -1,12 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { PartyForms } from '@/components/PartyForms'
+import { type Party, PartyList } from '@/components/PartyList'
 import { Bar, Box, Fig, SheetBg } from '@/components/ui'
 import { addDays, dayName, hours, pct, plural, secs, share } from '@/lib/format'
-import { getStats, requireProfile } from '@/lib/supabase/server'
+import { call, getStats, requireProfile } from '@/lib/supabase/server'
 
 export const metadata: Metadata = { title: 'Home' }
 export default async function Home() {
-  const [me, s] = await Promise.all([requireProfile(), getStats()])
+  const [me, s, parties] = await Promise.all([requireProfile(), getStats(), call<Party[]>('my_parties')])
   const by = new Map(s.days.map((d) => [d.day, d.n]))
   const week = Array.from({ length: 7 }, (_, i) => addDays(s.today, i - 6))
   const left = Math.max(0, s.goal - s.solved_today)
@@ -48,6 +50,11 @@ export default async function Home() {
           {weak.map((t) => <tr key={t.id}><td><b>{t.name}</b><br /><span className="soft small">{t.subject}</span></td><td className="n">{pct(t.correct, t.graded)}</td><td className="n"><Link className="btn sm" href={`/practice?subject=${t.subject_id}&topic=${t.id}`}>Practise</Link></td></tr>)}
         </tbody></table></Box>
       </section>}
+
+      <section className="stack">
+        <div className="row"><h2>Your study parties</h2>{parties.length > 0 && <Link className="link push" href="/parties">Join or start another</Link>}</div>
+        {parties.length ? <PartyList list={parties} /> : <><p>See how your week compares with your friends’. Ask one for a code, or start a party and send yours.</p><PartyForms /></>}
+      </section>
     </div>
   )
 }

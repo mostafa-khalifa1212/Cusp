@@ -8,7 +8,7 @@ export function SignIn({ next }: { next: string }) {
   const [err, setErr] = useState('')
   const go = async (provider: 'azure' | 'google') => {
     setBusy(true); setErr('')
-    const { error } = await browser().auth.signInWithOAuth({ provider, options: {
+    const { error } = await (await browser()).auth.signInWithOAuth({ provider, options: {
       redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
       ...(provider === 'azure' ? { scopes: 'email', queryParams: { prompt: 'select_account', domain_hint: SITE.domain } } : { queryParams: { prompt: 'select_account' } }),
     } })

@@ -4,7 +4,7 @@ Do these in order. Keep a note open for the values you copy.
 
 ## 1. Supabase
 
-1. Create a project at supabase.com. The Frankfurt region is a good choice for Egypt.
+1. Create a project at supabase.com. The Frankfurt region is a good choice for Egypt. `vercel.json` runs the site there too (`fra1`); if your project is in another region, change it to the nearest one, because pages are slow when the site and its database are far apart.
 2. Open **SQL Editor**, paste all of `supabase/migrations/0001_cusp.sql`, and run it once. Then do the same with each later file in that folder, in number order.
 3. Make yourself the owner **before you first sign in**. Run this with your own emails, in lower case:
 

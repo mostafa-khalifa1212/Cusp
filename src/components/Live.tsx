@@ -16,7 +16,7 @@ function useWhileVisible(fn: () => void, ms: number) {
 }
 /** Tells the database this person is here. A failure only means they look offline. */
 export function Heartbeat() {
-  const beat = () => { browser().rpc('seen').then(() => {}, () => {}) }
+  const beat = () => { browser().then((db) => db.rpc('seen')).then(() => {}, () => {}) }
   useEffect(beat, [])
   useWhileVisible(beat, 60_000)
   return null

@@ -29,7 +29,7 @@ export function Runner({ s }: { s: Session }) {
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const save = useCallback((x: Question, option: string | null, text: string | null) => {
     const job = queue.current.then(async () => {
-    const { data, error } = await browser().rpc('submit_answer', { p_session: s.id, p_question: x.id, p_option: option, p_text: text, p_time_ms: Math.round(spent.current[x.id]) })
+    const { data, error } = await (await browser()).rpc('submit_answer', { p_session: s.id, p_question: x.id, p_option: option, p_text: text, p_time_ms: Math.round(spent.current[x.id]) })
     if (error) { setErr(`Not saved: ${error.message}`); return false }
     setErr('')
     if (data.finished) { router.refresh(); return false }
@@ -49,7 +49,7 @@ export function Runner({ s }: { s: Session }) {
     await queue.current
     const ok = await flush()
     if (!ok && !force) { ended.current = false; setBusy(false); return }
-    const { error } = await browser().rpc('finish_session', { p_session: s.id })
+    const { error } = await (await browser()).rpc('finish_session', { p_session: s.id })
     if (error) { setErr(error.message); ended.current = false; setBusy(false) } else router.refresh()
   }, [flush, router, s.id])
   const last = useRef(finish)

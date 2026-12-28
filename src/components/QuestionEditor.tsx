@@ -39,7 +39,7 @@ export function QuestionEditor({ subjects, q, start }: { subjects: Subject[]; q?
     setUploads((n) => n + good.length)
     for (const file of good) {
       const path = `${crypto.randomUUID()}.${EXT[file.type]}`
-      const { error } = await browser().storage.from('question-images').upload(path, file, { contentType: file.type, cacheControl: '31536000' })
+      const { error } = await (await browser()).storage.from('question-images').upload(path, file, { contentType: file.type, cacheControl: '31536000' })
       setUploads((n) => n - 1)
       if (error) setMsg([false, `Picture not uploaded: ${error.message}`])
       else { dirty.current = true; setF((x) => ({ ...x, images: [...x.images, path] })) }
@@ -54,7 +54,7 @@ export function QuestionEditor({ subjects, q, start }: { subjects: Subject[]; q?
     const wrong = status === 'published' ? problem({ ...f, options: filled }) : !f.stem.trim() ? 'Write the question first' : f.type === 'mcq' && filled.some((o) => !o.body.trim()) ? 'One option is empty' : null
     if (wrong) return setMsg([false, `${wrong}.`])
     setBusy(true); setMsg(null)
-    const db = browser()
+    const db = await browser()
     let topic_id = f.topic_id
     if (topic?.trim()) {
       const old = topics.find((t) => t.name.toLowerCase() === topic.trim().toLowerCase())
@@ -82,7 +82,7 @@ export function QuestionEditor({ subjects, q, start }: { subjects: Subject[]; q?
   }
   const remove = async () => {
     if (!sure) return setSure(true)
-    const { data, error } = await browser().rpc('delete_question', { p_question: f.id })
+    const { data, error } = await (await browser()).rpc('delete_question', { p_question: f.id })
     if (error) return setMsg([false, error.message])
     dirty.current = false
     if (data === 'archived') { set({ status: 'archived' }); dirty.current = false; setSure(false); setMsg([true, 'Archived, because students already solved it. Their statistics stay the same.']) } else { router.replace('/admin/questions'); router.refresh() }
