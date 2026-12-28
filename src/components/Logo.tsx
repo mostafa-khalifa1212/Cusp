@@ -1,13 +1,12 @@
 import Link from 'next/link'
 import { SITE } from '@/lib/config'
 
-/** A molar whose three roots are cusps. `light` is for blue paper. */
+/** An upper molar: three roots that are cusps, and an open crown below. `light` is for blue paper. */
 export const Mark = ({ light, size = 38 }: { light?: boolean; size?: number }) => (
   <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
-    <clipPath id="cusp-neck"><path d="M0 0h64v30H0z" /></clipPath>
-    <path d="M6.900 29.900C16 31.500 18.500 43 19.500 54 22 43 25 33 32 30zM57.100 29.900C48 31.500 45.500 43 44.500 54 42 43 39 33 32 30z" fill={light ? '#fff' : 'var(--blue)'} />
-    <path d="M18 30C27.500 33 30 46 32 62 34 46 36.500 33 46 30z" fill="var(--gold)" />
-    <path d="M12 34C2 22 4.500 6.500 14 5 21 4 25.500 10.500 32 10.500S43 4 50 5C59.500 6.500 62 22 52 34" clipPath="url(#cusp-neck)" fill="none" stroke={light ? '#fff' : 'var(--ink)'} strokeWidth="4.4" strokeLinejoin="round" />
+    <path d="M8 36C16.500 34 18.500 25 19.500 13c1.500 12 4 21 11.500 23zM33 36c7.500-2 10-11 11.500-23 1 12 3 21 11.500 23z" fill={light ? '#fff' : 'var(--blue)'} />
+    <path d="M17 36C28 33 31 20 32 4c1 16 4 29 15 32z" fill="var(--gold)" />
+    <path d="M10 40.500C5 48 8 59 15.500 59.500 22 60 26 54.500 32 54.500S42 60 48.500 59.500C56 59 59 48 54 40.500" fill="none" stroke={light ? '#fff' : 'var(--ink)'} strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 )
 export const Logo = ({ href = '/', light }: { href?: string; light?: boolean }) => <Link className="logo" href={href}><Mark light={light} />{SITE.name}</Link>
