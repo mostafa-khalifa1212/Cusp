@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PartyForms } from '@/components/PartyForms'
 import { type Party, PartyList } from '@/components/PartyList'
+import { Exams } from '@/components/Exams'
 import { Count } from '@/components/Count'
 import { Bar, Box, Fig, SheetBg } from '@/components/ui'
 import { addDays, dayName, hours, pct, plural, secs, share } from '@/lib/format'
@@ -17,7 +18,7 @@ export default async function Home() {
   const weak = s.topics.filter((t) => t.correct / t.graded < 0.7).slice(0, 4)
   return (
     <div className="stack lg">
-      <section className="sheet today"><SheetBg />
+      <section className="sheet today"><SheetBg live="calm" />
         <div className="stack">
           <h1>Hello, {me.full_name.split(' ')[0]}</h1>
           <p>{left ? `${plural(left, 'more question')} today ${s.streak ? 'keeps your streak alive' : 'starts a new streak'}.` : 'Today is counted. Anything more is a bonus.'}</p>
@@ -30,6 +31,8 @@ export default async function Home() {
           <div className="days">{week.map((d) => <div key={d}><i className={(by.get(d) ?? 0) >= s.goal ? 'on' : ''} title={dayName(d)}>{by.get(d) ?? 0}</i>{dayName(d, { weekday: 'short' })}</div>)}</div>
         </div>
       </section>
+
+      <Exams s={s} />
 
       <div className="figures" style={{ margin: '14px 0' }}>
         <Fig n={s.solved.toLocaleString('en')} label="questions solved" note={`${s.solved_week} this week`} />
