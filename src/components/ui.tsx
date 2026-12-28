@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
+import { LiveMap } from './Relief'
 
-export const Ink = () => <span className="ib" aria-hidden="true"><i /><i /><i /><i /></span>
-export const Box = ({ children, className = '' }: { children: ReactNode; className?: string }) => <div className={`box ${className}`}><Ink />{children}</div>
-export const SheetBg = () => <span className="sheet-bg" aria-hidden="true"><i><i /></i><i><i /></i></span>
+export const Box = ({ children, className = '' }: { children: ReactNode; className?: string }) => <div className={`box ${className}`}>{children}</div>
+/** Torn blue paper in three levels. `live` puts the moving map on the top sheet. */
+export const SheetBg = ({ live }: { live?: boolean }) => <span className="sheet-bg" aria-hidden="true"><span className="under"><i><i /></i><i><i /></i></span><i className="over"><i>{live && <LiveMap />}</i></i></span>
 export const Bar = ({ value, label, gold }: { value: number; label: string; gold?: boolean }) => (
   <div className={`bar${gold ? ' gold' : ''}`} role="img" aria-label={label}><i style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>
 )

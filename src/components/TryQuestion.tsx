@@ -1,7 +1,9 @@
 'use client'
 import { useState } from 'react'
 import { QuestionCard } from './QuestionCard'
+import { cue } from '@/lib/sound'
 import type { Question } from '@/lib/types'
+import { SoundToggle } from './SoundToggle'
 import { Box } from './ui'
 
 const NOTES: Record<string, string> = {
@@ -19,10 +21,11 @@ export function TryQuestion() {
   const q: Question = done && pick ? { ...BASE, answer: { option_id: pick, text: '', time_ms: 0 }, reveal: { is_correct: pick === 'b', correct_option_id: 'b', wrong_note: NOTES[pick] ?? null, explanation: 'Any ten questions, from any subject, before midnight in Cairo.', model_answer: '' } } : BASE
   return (
     <Box className="q">
-      <QuestionCard q={q} pick={pick} onPick={setPick} />
+      <QuestionCard q={q} pick={pick} onPick={(id) => { cue('press'); setPick(id) }} burst />
       <div className="row">
         {done ? <button type="button" className="btn" onClick={() => { setDone(false); setPick(null) }}>Try again</button>
-          : <button type="button" className="btn hot" disabled={!pick} onClick={() => setDone(true)}>Check answer</button>}
+          : <button type="button" className="btn hot" disabled={!pick} onClick={() => { cue(pick === 'b' ? 'right' : 'wrong'); setDone(true) }}>Check answer</button>}
+        <span className="push"><SoundToggle /></span>
       </div>
     </Box>
   )

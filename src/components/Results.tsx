@@ -1,7 +1,8 @@
 import Link from 'next/link'
-import { pct, secs } from '@/lib/format'
+import { secs } from '@/lib/format'
 import type { Session } from '@/lib/types'
 import { QuestionCard } from './QuestionCard'
+import { Count } from './Count'
 import { FlagButton, ReportButton } from './QuestionTools'
 import { Box, Fig } from './ui'
 
@@ -14,7 +15,7 @@ export function Results({ s }: { s: Session }) {
     <div className="runner">
       <div><h1>{s.mode === 'exam' ? 'Exam handed in' : 'Session finished'}</h1><p className="soft">{s.subject ?? 'All subjects mixed'}</p></div>
       <div className="figures" style={{ margin: '10px 0 16px' }}>
-        {marked.length > 0 && <Fig n={pct(right, marked.length)} label={`${right} of ${marked.length} correct`} />}
+        {marked.length > 0 && <Fig n={<Count value={Math.round((100 * right) / marked.length)} suffix="%" />} label={`${right} of ${marked.length} correct`} />}
         <Fig n={`${done.length}/${s.questions.length}`} label="answered" /><Fig n={secs(done.length ? time / done.length : null)} label="average per question" />
       </div>
       <div className="row"><Link className="big" href="/practice">Solve more</Link><Link className="link" href="/progress">See my progress</Link></div>

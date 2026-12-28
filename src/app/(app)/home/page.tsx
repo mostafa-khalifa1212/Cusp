@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PartyForms } from '@/components/PartyForms'
 import { type Party, PartyList } from '@/components/PartyList'
+import { Count } from '@/components/Count'
 import { Bar, Box, Fig, SheetBg } from '@/components/ui'
 import { addDays, dayName, hours, pct, plural, secs, share } from '@/lib/format'
 import { call, getStats, requireProfile } from '@/lib/supabase/server'
@@ -25,7 +26,7 @@ export default async function Home() {
           <div style={{ marginTop: 8 }}>{open ? <Link className="big" href={`/session/${open.id}`}>Carry on, {open.answered} of {open.total}</Link> : <Link className="big" href="/practice">Start solving</Link>}</div>
         </div>
         <div className="stack">
-          <div className="row"><span className="n">{s.streak}</span><span className="hand">{s.streak === 1 ? 'day in a row' : 'days in a row'}<br />best ever: {s.best_streak}</span></div>
+          <div className="row"><span className="n">{s.streak ? <Count value={s.streak} /> : 0}</span><span className="best">{s.streak === 1 ? 'day in a row' : 'days in a row'}<br />best ever: {s.best_streak}</span></div>
           <div className="days">{week.map((d) => <div key={d}><i className={(by.get(d) ?? 0) >= s.goal ? 'on' : ''} title={dayName(d)}>{by.get(d) ?? 0}</i>{dayName(d, { weekday: 'short' })}</div>)}</div>
         </div>
       </section>

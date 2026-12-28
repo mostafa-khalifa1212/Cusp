@@ -2,10 +2,13 @@
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { clock } from '@/lib/format'
+import { cue } from '@/lib/sound'
 import { browser } from '@/lib/supabase/client'
 import type { Question, Session } from '@/lib/types'
 import { FlagButton, ReportButton } from './QuestionTools'
 import { QuestionCard } from './QuestionCard'
+import HoldButton from './reactbits/HoldButton'
+import { SoundToggle } from './SoundToggle'
 import { Bar, Box } from './ui'
 
 export function Runner({ s }: { s: Session }) {
@@ -18,6 +21,7 @@ export function Runner({ s }: { s: Session }) {
   const [cuts, setCuts] = useState<Record<string, string[]>>({})
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [fresh, setFresh] = useState('')
   const [now, setNow] = useState({ q: 0, left: s.seconds_left })
   const dialog = useRef<HTMLDialogElement>(null)
   const spent = useRef<Record<string, number>>(Object.fromEntries(s.questions.map((q) => [q.id, q.answer?.time_ms ?? 0])))
@@ -33,12 +37,13 @@ export function Runner({ s }: { s: Session }) {
     if (error) { setErr(`Not saved: ${error.message}`); return false }
     setErr('')
     if (data.finished) { router.refresh(); return false }
+    if (!exam && x.type === 'mcq' && data.reveal) { cue(data.reveal.is_correct ? 'right' : 'wrong'); setFresh(x.id) }
     setQs((all) => all.map((y) => (y.id === x.id ? { ...data, flagged: y.flagged } : y)))
     return true
     })
     queue.current = job.catch(() => {})
     return job
-  }, [s.id, router])
+  }, [s.id, router, exam])
 
   const text = texts[q.id] ?? ''
   /** Written exam answers are saved when you move on. */
@@ -50,7 +55,7 @@ export function Runner({ s }: { s: Session }) {
     const ok = await flush()
     if (!ok && !force) { ended.current = false; setBusy(false); return }
     const { error } = await (await browser()).rpc('finish_session', { p_session: s.id })
-    if (error) { setErr(error.message); ended.current = false; setBusy(false) } else router.refresh()
+    if (error) { setErr(error.message); ended.current = false; setBusy(false) } else { cue('finish'); router.refresh() }
   }, [flush, router, s.id])
   const last = useRef(finish)
   useEffect(() => { last.current = finish })
@@ -72,8 +77,8 @@ export function Runner({ s }: { s: Session }) {
     return () => clearInterval(timer)
   }, [q.id, solved, exam, s.seconds_left])
 
-  const go = async (n: number) => { if (busy || n < 0 || n >= qs.length) return; setBusy(true); const ok = await flush(); setBusy(false); if (ok) { setI(n); setErr(''); window.scrollTo({ top: 0 }) } }
-  const pick = (id: string) => { if (busy || q.reveal) return; setPicks({ ...picks, [q.id]: id }); if (exam) void save(q, id, null) }
+  const go = async (n: number) => { if (busy || n < 0 || n >= qs.length) return; setBusy(true); const ok = await flush(); setBusy(false); if (ok) { setI(n); setFresh(''); setErr(''); window.scrollTo({ top: 0 }) } }
+  const pick = (id: string) => { if (busy || q.reveal) return; if (picks[q.id] !== id) cue('press'); setPicks({ ...picks, [q.id]: id }); if (exam) void save(q, id, null) }
   const check = async () => {
     if (busy || q.reveal) return
     if (q.type === 'mcq' ? !picks[q.id] : !text.trim()) return
@@ -101,7 +106,7 @@ export function Runner({ s }: { s: Session }) {
       </div>
       <Bar value={(100 * answered) / qs.length} label={`${answered} of ${qs.length} answered`} />
       <Box className="q">
-        <QuestionCard key={q.id} q={q} pick={picks[q.id] ?? null} onPick={pick} text={text} onText={(t) => setTexts({ ...texts, [q.id]: t })}
+        <QuestionCard key={q.id} q={q} burst={fresh === q.id} pick={picks[q.id] ?? null} onPick={pick} text={text} onText={(t) => setTexts({ ...texts, [q.id]: t })}
           cut={cuts[q.id]} onCut={(id) => { const c = cuts[q.id] ?? []; setCuts({ ...cuts, [q.id]: c.includes(id) ? c.filter((x) => x !== id) : [...c, id] }) }} />
         {err && <p className="err" role="alert">{err}</p>}
         <div className="row">
@@ -110,13 +115,13 @@ export function Runner({ s }: { s: Session }) {
           <button type="button" className="btn hot push" disabled={busy || (!exam && !q.reveal && !canCheck)} onClick={forward}>{!exam && !q.reveal ? (q.type === 'mcq' ? 'Check answer' : 'Show model answer') : isLast ? 'Finish' : 'Next question'}</button>
         </div>
       </Box>
-      <div className="row"><FlagButton key={q.id} id={q.id} on={q.flagged} onChange={(f) => setQs((all) => all.map((y) => (y.id === q.id ? { ...y, flagged: f } : y)))} /><ReportButton key={`r${q.id}`} id={q.id} />
+      <div className="row"><FlagButton key={q.id} id={q.id} on={q.flagged} onChange={(f) => setQs((all) => all.map((y) => (y.id === q.id ? { ...y, flagged: f } : y)))} /><ReportButton key={`r${q.id}`} id={q.id} /><SoundToggle />
         <button type="button" className="link push" disabled={busy} onClick={() => dialog.current?.showModal()}>{exam ? 'Hand in' : 'End session'}</button></div>
       <div className="dots">{qs.map((x, n) => <button type="button" key={x.id} disabled={busy} aria-current={n === i ? 'step' : undefined} aria-label={`Question ${n + 1}${x.answer ? ', answered' : ''}${x.flagged ? ', flagged' : ''}`} className={x.reveal && x.reveal.is_correct !== null ? (x.reveal.is_correct ? 'good' : 'miss') : x.answer ? 'has' : ''} onClick={() => go(n)}>{n + 1}{x.flagged && '*'}</button>)}</div>
       <dialog ref={dialog} aria-labelledby="end-h"><Box className="stack">
         <h2 id="end-h">{exam ? 'Hand it in?' : 'End this session?'}</h2>
         <p>{answered < qs.length ? `${qs.length - answered} of ${qs.length} questions have no saved answer.` : 'Every question is answered.'}{exam ? ' You can’t change answers afterwards.' : ''}</p>
-        <div className="row"><button type="button" className="btn hot" onClick={() => { dialog.current?.close(); void finish() }}>{exam ? 'Hand in' : 'End session'}</button><button type="button" className="btn" onClick={() => dialog.current?.close()}>Keep solving</button></div>
+        <div className="row">{exam ? <HoldButton backgroundColor="var(--blue)" fillColor="var(--gold)" textColor="#fff" fillTextColor="var(--ink)" size="lg" radius={6} holdTime={900} resetAfter={600} doneLabel="Handed in" onHold={() => { dialog.current?.close(); void finish() }}>Hold to hand in</HoldButton> : <button type="button" className="btn hot" onClick={() => { dialog.current?.close(); void finish() }}>End session</button>}<button type="button" className="btn" onClick={() => dialog.current?.close()}>Keep solving</button></div>
       </Box></dialog>
     </div>
   )

@@ -1,4 +1,5 @@
 'use client'
+import { Burst } from './Burst'
 import { imageUrl } from '@/lib/supabase/env'
 import type { Question } from '@/lib/types'
 
@@ -7,9 +8,11 @@ type Props = {
   q: Question; pick?: string | null; onPick?: (id: string) => void
   text?: string; onText?: (t: string) => void
   cut?: string[]; onCut?: (id: string) => void
+  /** Sparks on the right answer, just after it was given. */
+  burst?: boolean
 }
 /** One question, before or after it is answered. Used while solving, in results and in the admin preview. */
-export function QuestionCard({ q, pick = q.answer?.option_id ?? null, onPick, text = q.answer?.text ?? '', onText, cut = [], onCut }: Props) {
+export function QuestionCard({ q, pick = q.answer?.option_id ?? null, onPick, text = q.answer?.text ?? '', onText, cut = [], onCut, burst }: Props) {
   const r = q.reveal
   return (
     <div className="q">
@@ -27,7 +30,7 @@ export function QuestionCard({ q, pick = q.answer?.option_id ?? null, onPick, te
                 <label className={`opt${r ? ' done' : ''}${right ? ' right' : ''}${wrong ? ' wrong' : ''}${!r && cut.includes(o.id) ? ' cut' : ''}`}>
                   <input type="radio" name={`q-${q.id}`} checked={pick === o.id} disabled={Boolean(r) || !onPick} onChange={() => onPick?.(o.id)} />
                   <b>{L[i]}</b><span>{o.body}</span>
-                  {right && <em>{pick === o.id ? 'Correct' : 'Correct answer'}</em>}{wrong && <em>Your answer</em>}
+                  {right && <em>{pick === o.id ? 'Correct' : 'Correct answer'}</em>}{wrong && <em>Your answer</em>}{burst && right && pick === o.id && <Burst />}
                 </label>
                 {onCut && !r && (
                   <button type="button" className="cutb" aria-pressed={cut.includes(o.id)} aria-label={`Cross out ${L[i]}`} title="Cross out" onClick={() => onCut(o.id)}>
