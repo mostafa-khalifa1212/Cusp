@@ -2,6 +2,7 @@ import { Cta } from '@/components/Cta'
 import { LegalLinks } from '@/components/Legal'
 import { HeroCard } from '@/components/HeroCard'
 import { Logo } from '@/components/Logo'
+import { SoundButton } from '@/components/SoundButton'
 import { TryQuestion } from '@/components/TryQuestion'
 import { Bar, Box, SheetBg } from '@/components/ui'
 import { SITE } from '@/lib/config'
@@ -16,7 +17,7 @@ export default function Landing() {
     <>
       <header className="hdr"><div className="wrap top">
         <Logo />
-        <nav aria-label="Main"><Cta className="btn" text="Sign in" back="Open Cusp" /></nav>
+        <nav aria-label="Main"><Cta className="btn" text="Sign in" back="Open Cusp" /><SoundButton /></nav>
       </div></header>
       <main>
         <section className="hero sheet"><SheetBg live />

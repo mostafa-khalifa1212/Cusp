@@ -8,7 +8,6 @@ import type { Question, Session } from '@/lib/types'
 import { FlagButton, ReportButton } from './QuestionTools'
 import { QuestionCard } from './QuestionCard'
 import HoldButton from './reactbits/HoldButton'
-import { SoundToggle } from './SoundToggle'
 import { Bar, Box } from './ui'
 
 export function Runner({ s }: { s: Session }) {
@@ -78,7 +77,7 @@ export function Runner({ s }: { s: Session }) {
   }, [q.id, solved, exam, s.seconds_left])
 
   const go = async (n: number) => { if (busy || n < 0 || n >= qs.length) return; setBusy(true); const ok = await flush(); setBusy(false); if (ok) { setI(n); setFresh(''); setErr(''); window.scrollTo({ top: 0 }) } }
-  const pick = (id: string) => { if (busy || q.reveal) return; if (picks[q.id] !== id) cue('press'); setPicks({ ...picks, [q.id]: id }); if (exam) void save(q, id, null) }
+  const pick = (id: string) => { if (busy || q.reveal) return; setPicks({ ...picks, [q.id]: id }); if (exam) void save(q, id, null) }
   const check = async () => {
     if (busy || q.reveal) return
     if (q.type === 'mcq' ? !picks[q.id] : !text.trim()) return
@@ -92,7 +91,7 @@ export function Runner({ s }: { s: Session }) {
     const el = e.target as HTMLElement
     if (e.ctrlKey || e.metaKey || e.altKey || dialog.current?.open || el.closest('dialog') || el.matches('textarea, input:not([type=radio])')) return
     const n = 'abcdefgh'.indexOf(e.key.toLowerCase()), d = '12345678'.indexOf(e.key), o = q.options[n >= 0 ? n : d]
-    if (e.key.length === 1 && o && q.type === 'mcq') pick(o.id)
+    if (e.key.length === 1 && o && q.type === 'mcq') { if (!q.reveal) cue('press'); pick(o.id) }
     else if (e.key === 'Enter' && !el.matches('button, a')) { e.preventDefault(); forward() }
   } })
   useEffect(() => { const h = (e: KeyboardEvent) => keys.current(e); addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [])
@@ -115,7 +114,7 @@ export function Runner({ s }: { s: Session }) {
           <button type="button" className="btn hot push" disabled={busy || (!exam && !q.reveal && !canCheck)} onClick={forward}>{!exam && !q.reveal ? (q.type === 'mcq' ? 'Check answer' : 'Show model answer') : isLast ? 'Finish' : 'Next question'}</button>
         </div>
       </Box>
-      <div className="row"><FlagButton key={q.id} id={q.id} on={q.flagged} onChange={(f) => setQs((all) => all.map((y) => (y.id === q.id ? { ...y, flagged: f } : y)))} /><ReportButton key={`r${q.id}`} id={q.id} /><SoundToggle />
+      <div className="row"><FlagButton key={q.id} id={q.id} on={q.flagged} onChange={(f) => setQs((all) => all.map((y) => (y.id === q.id ? { ...y, flagged: f } : y)))} /><ReportButton key={`r${q.id}`} id={q.id} />
         <button type="button" className="link push" disabled={busy} onClick={() => dialog.current?.showModal()}>{exam ? 'Hand in' : 'End session'}</button></div>
       <div className="dots">{qs.map((x, n) => <button type="button" key={x.id} disabled={busy} aria-current={n === i ? 'step' : undefined} aria-label={`Question ${n + 1}${x.answer ? ', answered' : ''}${x.flagged ? ', flagged' : ''}`} className={x.reveal && x.reveal.is_correct !== null ? (x.reveal.is_correct ? 'good' : 'miss') : x.answer ? 'has' : ''} onClick={() => go(n)}>{n + 1}{x.flagged && '*'}</button>)}</div>
       <dialog ref={dialog} aria-labelledby="end-h"><Box className="stack">
