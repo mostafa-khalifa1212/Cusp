@@ -7,7 +7,7 @@ import { browser } from '@/lib/supabase/client'
 import { imageUrl } from '@/lib/supabase/env'
 import { type OptionDraft, type QType, type Question, type Status, type Subject, TYPES } from '@/lib/types'
 import { QuestionCard } from './QuestionCard'
-import { keyPoints } from '@/lib/points'
+import { keyPoints, splitStem, withMap } from '@/lib/points'
 import { TopicOptions } from './TopicOptions'
 import { Box } from './ui'
 
@@ -20,7 +20,7 @@ export function QuestionEditor({ subjects, q, start }: { subjects: Subject[]; q?
   const next = useRef(0)
   const opt = (o?: Partial<OptionDraft>): Opt => ({ body: '', is_correct: false, wrong_note: '', ...o, key: next.current++ })
   const subject0 = subjects.find((s) => s.id === start?.subject) ?? subjects[0]
-  const [f, setF] = useState<Omit<EditorQuestion, 'options'>>(() => q ? { id: q.id, subject_id: q.subject_id, topic_id: q.topic_id, type: q.type, status: q.status, stem: q.stem, images: q.images, model_answer: q.model_answer, explanation: q.explanation }
+  const [f, setF] = useState<Omit<EditorQuestion, 'options'>>(() => q ? { id: q.id, subject_id: q.subject_id, topic_id: q.topic_id, type: q.type, status: q.status, stem: splitStem(q.stem).text, images: q.images, model_answer: q.model_answer, explanation: q.explanation }
     : { subject_id: subject0?.id ?? '', topic_id: subject0?.topics.find((t) => t.id === start?.topic)?.id ?? null, type: 'mcq', status: 'draft', stem: '', images: [], model_answer: '', explanation: '' })
   const [opts, setOpts] = useState<Opt[]>(() => (q?.options.length ? q.options.map(opt) : Array.from({ length: 5 }, () => opt())))
   const [topic, setTopic] = useState<string | null>(null) // a new topic being typed
@@ -68,7 +68,7 @@ export function QuestionEditor({ subjects, q, start }: { subjects: Subject[]; q?
         topic_id = data.id
       }
     }
-    const { data: id, error } = await db.rpc('save_question', { p: { ...f, topic_id, status, options: filled.map(({ key: _, ...o }) => o) } })
+    const { data: id, error } = await db.rpc('save_question', { p: { ...f, stem: withMap(f.type, f.stem, f.model_answer), topic_id, status, options: filled.map(({ key: _, ...o }) => o) } })
     setBusy(false)
     if (error) return setMsg([false, error.message])
     dirty.current = false; setTopic(null)
@@ -93,7 +93,7 @@ export function QuestionEditor({ subjects, q, start }: { subjects: Subject[]; q?
   const right = filled.find((o) => o.is_correct), wrongOne = filled.find((o) => !o.is_correct && o.wrong_note.trim())
   const [shown, setShown] = useState(false)
   const preview: Question = {
-    id: 'preview', type: f.type, stem: f.stem || 'Your question appears here', images: f.images, subject: '', topic: null, flagged: false, options: filled.map((o) => ({ id: String(o.key), body: o.body || '…' })),
+    id: 'preview', type: f.type, stem: withMap(f.type, f.stem || 'Your question appears here', f.model_answer), images: f.images, subject: '', topic: null, flagged: false, options: filled.map((o) => ({ id: String(o.key), body: o.body || '…' })),
     answer: null, reveal: shown ? { is_correct: !wrongOne, correct_option_id: right ? String(right.key) : null, wrong_note: wrongOne?.wrong_note ?? null, explanation: f.explanation, model_answer: f.model_answer } : null,
   }
   return (
@@ -125,7 +125,7 @@ export function QuestionEditor({ subjects, q, start }: { subjects: Subject[]; q?
               </div>)}
               {opts.length < 8 && <div><button type="button" className="btn sm" onClick={() => setOpts([...opts, opt()])}>Add option</button></div>}
             </fieldset>
-          ) : <label className="lbl">Model answer<small>Put each key point on its own line. Students tick the ones they wrote, and each is worth the same. End a line with : to make it a heading, or put | between cells for a table whose first row is the heading.</small><textarea className="field" rows={8} value={f.model_answer} onChange={(e) => set({ model_answer: e.target.value })} />{f.model_answer.trim() && <small>{plural(keyPoints(f.model_answer).total, 'key point')}</small>}</label>}
+          ) : <label className="lbl">Model answer<small>Put each key point on its own line. Students tick the ones they wrote, and each is worth the same. End a line with : to make it a heading, or put | between cells for a table whose first row is the heading. For a map, start its title with &gt;, each branch with &gt;&gt; and the branches of a branch with &gt;&gt;&gt;: the question shows it with the names covered.</small><textarea className="field" rows={8} value={f.model_answer} onChange={(e) => set({ model_answer: e.target.value })} />{f.model_answer.trim() && <small>{plural(keyPoints(f.model_answer).total, 'key point')}</small>}</label>}
           <label className="lbl">Explanation<small>Optional. Shown to everyone after answering.</small><textarea className="field" rows={4} value={f.explanation} onChange={(e) => set({ explanation: e.target.value })} /></label>
           {msg && <p className={msg[0] ? 'okmsg' : 'err'} role="status">{msg[1]}</p>}
           <div className="row"><button type="button" className="btn hot" disabled={busy || uploads > 0} onClick={() => save('published')}>{f.status === 'published' ? 'Save' : 'Publish'}</button><button type="button" className="btn" disabled={busy || uploads > 0} onClick={() => save('published', true)}>{f.status === 'published' ? 'Save and write another' : 'Publish and write another'}</button><button type="button" className="btn" disabled={busy || uploads > 0} onClick={() => save('draft')}>{f.status === 'published' ? 'Take offline' : 'Save draft'}</button>

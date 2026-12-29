@@ -1,3 +1,4 @@
+import { splitStem } from '@/lib/points'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ExportButton } from '@/components/ExportButton'
@@ -38,7 +39,7 @@ export default async function Questions({ searchParams }: { searchParams: Promis
         <label className="lbl" style={{ flex: '1 1 140px' }}>Status<select className="field" name="status" defaultValue={f.status}><option value="">In use</option><option value="published">Published</option><option value="draft">Drafts</option><option value="archived">Archived</option></select></label>
         <button className="btn">Filter</button>
       </form>
-      <Box>{rows.length ? <div className="qlist">{rows.map((q) => <Link key={q.id} href={`/admin/questions/${q.id}`}><span className="qs">{q.stem}</span><span className="row small soft" style={{ gap: 10 }}>{q.status !== 'published' && <span className="tag gold">{q.status === 'draft' ? 'Draft' : 'Archived'}</span>}<span>{TYPES[q.type]}</span><span>{q.subjects.name}{q.topics ? `, ${q.topics.name}` : ''}</span>{q.images.length > 0 && <span>{plural(q.images.length, 'picture')}</span>}</span></Link>)}</div> : <p>No questions here yet. Write one, or <Link className="link" href="/admin/import">import a batch</Link>.</p>}</Box>
+      <Box>{rows.length ? <div className="qlist">{rows.map((q) => <Link key={q.id} href={`/admin/questions/${q.id}`}><span className="qs">{splitStem(q.stem).text}</span><span className="row small soft" style={{ gap: 10 }}>{q.status !== 'published' && <span className="tag gold">{q.status === 'draft' ? 'Draft' : 'Archived'}</span>}<span>{TYPES[q.type]}</span><span>{q.subjects.name}{q.topics ? `, ${q.topics.name}` : ''}</span>{q.images.length > 0 && <span>{plural(q.images.length, 'picture')}</span>}</span></Link>)}</div> : <p>No questions here yet. Write one, or <Link className="link" href="/admin/import">import a batch</Link>.</p>}</Box>
       <div className="row"><span className="soft">{plural(count ?? 0, 'question')}</span>{chosen && <ExportButton subject={chosen} />}{page > 1 && <Link className="btn sm push" href={to(page - 1)}>Previous</Link>}{(count ?? 0) > page * SIZE && <Link className={`btn sm${page > 1 ? '' : ' push'}`} href={to(page + 1)}>Next</Link>}</div>
     </div>
   )

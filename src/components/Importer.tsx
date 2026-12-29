@@ -7,6 +7,7 @@ import { browser } from '@/lib/supabase/client'
 import { type Subject, TYPES } from '@/lib/types'
 import { byLecture } from '@/lib/lectures'
 import { Announce } from './Announce'
+import { splitStem } from '@/lib/points'
 import { Box } from './ui'
 
 const SAMPLE = `# Topic name
@@ -69,8 +70,8 @@ export function Importer({ subjects }: { subjects: Subject[] }) {
         {news && <div className="mine stack"><h3>Tell the students?</h3><Announce key={news.title} {...news} onDone={() => setNews(null)} /></div>}
       </Box>
       <div className="stack">
-        {rows.length ? <><h2>What was read</h2><Box className="qlist">{[...bad, ...good.slice(0, 50)].map((r) => <div key={r.line} style={{ padding: '12px 0', borderTop: '1.5px solid var(--line)' }}>{r.error && <p className="err">Line {r.line}: {r.error}</p>}<p className="qs">{r.q.stem || '(empty)'}</p><p className="soft small">{TYPES[r.q.type]}{r.q.topic ? `, ${r.q.topic}` : ''}{r.q.options.length ? `, ${r.q.options.length} options, correct: ${r.q.options.find((o) => o.is_correct)?.body ?? 'none'}` : ''}</p></div>)}{good.length > 50 && <p className="soft">And {good.length - 50} more.</p>}</Box></>
-          : <><h2>How to write it</h2><Box className="stack"><pre className="mono scroll" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{SAMPLE}</pre><p className="soft small">Types: mcq, enumerate, compare, justify, classify. For a picture, write its file name and add the file when asked. In a written answer every line is one key point.</p><h3>Or a spreadsheet</h3><p className="small">Name the columns in the first row. Only “question” is required, and “correct” takes a letter.</p><p className="mono" style={{ overflowWrap: 'anywhere' }}>{CSV_HEAD.replaceAll(',', ', ')}</p></Box></>}
+        {rows.length ? <><h2>What was read</h2><Box className="qlist">{[...bad, ...good.slice(0, 50)].map((r) => <div key={r.line} style={{ padding: '12px 0', borderTop: '1.5px solid var(--line)' }}>{r.error && <p className="err">Line {r.line}: {r.error}</p>}<p className="qs">{splitStem(r.q.stem).text || '(empty)'}</p><p className="soft small">{TYPES[r.q.type]}{r.q.topic ? `, ${r.q.topic}` : ''}{r.q.options.length ? `, ${r.q.options.length} options, correct: ${r.q.options.find((o) => o.is_correct)?.body ?? 'none'}` : ''}</p></div>)}{good.length > 50 && <p className="soft">And {good.length - 50} more.</p>}</Box></>
+          : <><h2>How to write it</h2><Box className="stack"><pre className="mono scroll" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{SAMPLE}</pre><p className="soft small">Types: mcq, enumerate, compare, justify, classify. For a picture, write its file name and add the file when asked. In a written answer every line is one key point. For a map, start its title with &gt;, each branch with &gt;&gt; and the branches of a branch with &gt;&gt;&gt;. The question then shows the map with its names covered.</p><h3>Or a spreadsheet</h3><p className="small">Name the columns in the first row. Only “question” is required, and “correct” takes a letter.</p><p className="mono" style={{ overflowWrap: 'anywhere' }}>{CSV_HEAD.replaceAll(',', ', ')}</p></Box></>}
       </div>
     </div>
   )

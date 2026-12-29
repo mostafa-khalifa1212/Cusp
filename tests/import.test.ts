@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parse, toText } from '../src/lib/import.ts'
 import { byLecture, readName } from '../src/lib/lectures.ts'
-import { keyPoints } from '../src/lib/points.ts'
+import { keyPoints, splitStem } from '../src/lib/points.ts'
 
 test('reads topics, notes, multi-line stems and written questions', () => {
   const r = parse(`# First topic\nQ1: Which one?\nI) one\nII) two\nA) red >> not red\n*B) blue\nC. green\nExplanation: because\nA) is a trap\n\nQ: Compare x and y\nType: compare\nModel answer:\nx is\ny is\n# Second\nQ: Again?\nA) 1\nB) 2\nAnswer: A`)
@@ -41,4 +41,12 @@ test('splits a model answer into key points', () => {
   assert.deepEqual(keyPoints('Advantages:\n- cheap\n2) strong\n').lines.map((l) => [l.text, l.point]), [['Advantages:', null], ['cheap', 0], ['strong', 1]])
   const k = keyPoints('Point | Gypsum | Wax\n--- | --- | ---\nSetting | chemical | thermal\nUse | casts | patterns')
   assert.equal(k.total, 2); assert.deepEqual(k.lines[0].cells, ['Point', 'Gypsum', 'Wax']); assert.equal(k.lines[0].point, null)
+})
+test('covers the names in the map of a classify question', () => {
+  const src = '# Solids\nQ: Classify solids.\nType: classify\nModel answer: > Solids\n>> Crystalline: metals\n>>> Cubic\n>> Amorphous: glass\nExplanation: Page 1.'
+  const [{ q, error }] = parse(src)
+  assert.equal(error, null); assert.equal(q.stem, 'Classify solids.\n\n> Solids\n>> 1\n>>> 2\n>> 3'); assert.equal(splitStem(q.stem).text, 'Classify solids.')
+  assert.deepEqual(keyPoints(q.model_answer).lines.map((l) => [l.text, l.depth, l.point]), [['Solids', 1, null], ['Crystalline: metals', 2, 0], ['Cubic', 3, 1], ['Amorphous: glass', 2, 2]])
+  assert.deepEqual(parse(toText([q]))[0].q, q)
+  assert.deepEqual(keyPoints('> 5 mg\ntwice').lines.map((l) => l.point), [0, 1])
 })

@@ -1,6 +1,7 @@
 'use client'
 import { Burst } from './Burst'
-import { ModelAnswer } from './ModelAnswer'
+import { ClassMap, ModelAnswer } from './ModelAnswer'
+import { keyPoints, splitStem } from '@/lib/points'
 import { imageUrl } from '@/lib/supabase/env'
 import type { Question } from '@/lib/types'
 
@@ -16,10 +17,11 @@ type Props = {
 }
 /** One question, before or after it is answered. Used while solving, in results and in the admin preview. */
 export function QuestionCard({ q, pick = q.answer?.option_id ?? null, onPick, text = q.answer?.text ?? '', onText, cut = [], onCut, burst, ticks = q.reveal?.marks, onTick }: Props) {
-  const r = q.reveal
+  const r = q.reveal, { text: stem, map } = splitStem(q.stem)
   return (
     <div className="q">
-      <p className="stem pre">{q.stem}</p>
+      <p className="stem pre">{stem}</p>
+      {map && !r && <ClassMap lines={keyPoints(map).lines} covered />}
       {q.images.length > 0 && <div className="pics">{q.images.map((src, i) => (
         // eslint-disable-next-line @next/next/no-img-element
         <a key={src} href={imageUrl(src)} target="_blank" rel="noopener noreferrer"><img src={imageUrl(src)} alt={`Picture ${i + 1} for this question`} /></a>

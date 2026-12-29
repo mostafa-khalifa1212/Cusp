@@ -1,3 +1,4 @@
+import { splitStem, withMap } from './points.ts'
 import { type OptionDraft, type QType, type QuestionDraft, TYPES } from './types.ts'
 
 export type Row = { line: number; q: QuestionDraft; error: string | null }
@@ -27,6 +28,7 @@ export function problem(q: QuestionDraft): string | null {
  *   *B) The correct option
  *   Explanation: ...
  *   Model answer: ...     (written questions, one key point on each line)
+ *                         (a map starts its lines with > for the title, >> and >>> for the branches)
  *   Image: heart.png      (a picture chosen together with the text)
  */
 export function parseText(src: string): Row[] {
@@ -69,7 +71,7 @@ export function parseText(src: string): Row[] {
 const done = (r: Row): Row => {
   const t = (s: string) => s.replace(/\n{3,}/g, '\n\n').trim()
   const q = { ...r.q, stem: t(r.q.stem), explanation: t(r.q.explanation), model_answer: t(r.q.model_answer), options: r.q.type === 'mcq' ? r.q.options : [] }
-  return { ...r, q, error: r.error ?? problem(q) }
+  return { ...r, q: { ...q, stem: withMap(q.type, q.stem, q.model_answer) }, error: r.error ?? problem(q) }
 }
 
 export function csvRows(src: string): string[][] {
@@ -110,7 +112,7 @@ export const toText = (list: QuestionDraft[]) => {
   let topic: string | undefined
   return list.map((q) => [
     ...((q.topic ?? '') !== topic ? [`# ${(topic = q.topic ?? '') || 'No topic'}`, ''] : []),
-    `Q: ${q.stem}`, ...(q.type === 'mcq' ? [] : [`Type: ${q.type}`]), ...(q.images ?? []).map((i) => `Image: ${i}`),
+    `Q: ${splitStem(q.stem).text}`, ...(q.type === 'mcq' ? [] : [`Type: ${q.type}`]), ...(q.images ?? []).map((i) => `Image: ${i}`),
     ...q.options.map((o, i) => `${o.is_correct ? '*' : ''}${L[i]}) ${o.body}${o.wrong_note ? ` >> ${o.wrong_note}` : ''}`),
     ...(q.model_answer ? [`Model answer: ${q.model_answer}`] : []), ...(q.explanation ? [`Explanation: ${q.explanation}`] : []), '',
   ].join('\n')).join('\n')
