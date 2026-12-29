@@ -33,6 +33,7 @@ test('reads pictures and writes the same questions back', () => {
 test('puts topics under their lecture, in number order', () => {
   const t = ['Lec. 11 Mycology: Diagnosis', 'Lec. 9-10 Immune: Tumors', 'Lec. 4 Anticholinergics: Atropine', 'Loose', 'Lec. 4 Cholinomimetics: Effects', 'Lec. 11 Infection control: Sharps', 'Lecture 2 Genetics', 'Lecithin'].map((name, i) => ({ id: String(i), name }))
   assert.deepEqual(byLecture(t).map((l) => [l.label, l.titles, l.topics.length]), [['Lecture 2', ['Genetics'], 1], ['Lecture 4', ['Anticholinergics', 'Cholinomimetics'], 2], ['Lecture 9-10', ['Immune'], 1], ['Lecture 11', ['Mycology', 'Infection control'], 2], ['Other topics', [], 2]])
+  assert.deepEqual(byLecture(['Sec. 10 Implants', 'Loose', 'Sec. 2 Matter: Bonds', 'Lec. 3 X', 'Second look'].map((name) => ({ id: name, name }))).map((l) => l.label), ['Lecture 3', 'Section 2', 'Section 10', 'Other topics'])
   assert.equal(readName('Lec. 4 Anticholinergics: Atropine').sub, 'Atropine'); assert.equal(readName('Lecture 2 Genetics').sub, 'Genetics'); assert.equal(readName('Loose').sub, 'Loose')
 })
 test('splits a model answer into key points', () => {

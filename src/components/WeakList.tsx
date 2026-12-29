@@ -12,7 +12,7 @@ const ENOUGH = 5 // fewer answers than this say nothing yet
 /** Lectures or topics from weakest to strongest. `below` leaves out the strong ones, `own` adds buttons to practise them. */
 export function WeakList({ topics, title, limit, below = 2, own }: { topics: Stats['topics']; title: string; limit: number; below?: number; own?: boolean }) {
   const [view] = useView()
-  const rows = (view === 'topic' ? topics.map((t) => { const r = readName(t.name); return { ...t, name: r.title ? `${r.title}: ${r.sub}` : t.name, note: r.key ? `${t.subject}, lecture ${r.key}` : t.subject, ids: [t.id] } })
+  const rows = (view === 'topic' ? topics.map((t) => { const r = readName(t.name); return { ...t, name: r.title ? `${r.title}: ${r.sub}` : t.name, note: r.key ? `${t.subject}, ${r.label.toLowerCase()}` : t.subject, ids: [t.id] } })
     : [...new Set(topics.map((t) => t.subject_id))].flatMap((id) => {
         const mine = topics.filter((t) => t.subject_id === id)
         return byLecture(mine).flatMap((l) => (l.key ? [{ id: `${id}/${l.key}`, name: `${l.label}: ${l.titles.join(', ')}`.replace(/: $/, ''), subject_id: id, note: mine[0].subject, ids: l.topics.map((t) => t.id), graded: l.topics.reduce((n, t) => n + t.graded, 0), correct: l.topics.reduce((n, t) => n + t.correct, 0) }]
