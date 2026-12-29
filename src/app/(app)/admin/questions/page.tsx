@@ -10,7 +10,7 @@ import { type QType, type Status, TYPES } from '@/lib/types'
 
 export const metadata: Metadata = { title: 'Questions' }
 const SIZE = 30, uuid = /^[0-9a-f-]{36}$/i
-type Q = Record<'subject' | 'topic' | 'type' | 'status' | 'q' | 'page', string | undefined>
+type Q = Record<'subject' | 'topic' | 'type' | 'status' | 'q' | 'page' | 'import', string | undefined>
 export default async function Questions({ searchParams }: { searchParams: Promise<Q> }) {
   await requireAdmin()
   const [f, subjects, db] = await Promise.all([searchParams, getSubjects(), server()])
@@ -19,9 +19,11 @@ export default async function Questions({ searchParams }: { searchParams: Promis
   if (f.subject && uuid.test(f.subject)) find = find.eq('subject_id', f.subject)
   const ids = (f.topic ?? '').split(',').filter((x) => uuid.test(x)) // a whole lecture is several topics
   if (ids.length) find = find.in('topic_id', ids)
+  const batch = f.import && uuid.test(f.import) ? f.import : null // one import, whatever became of its questions
+  if (batch) find = find.eq('import_id', batch)
   if (f.type && f.type in TYPES) find = find.eq('type', f.type)
   if (f.status === 'draft' || f.status === 'published' || f.status === 'archived') find = find.eq('status', f.status)
-  else find = find.neq('status', 'archived')
+  else if (!batch) find = find.neq('status', 'archived')
   if (f.q?.trim()) find = find.ilike('stem', `%${f.q.trim().replace(/[\\%_]/g, '\\$&')}%`)
   const { data, count, error } = await find
   if (error && error.code !== 'PGRST103') throw new Error(error.message)
@@ -39,6 +41,7 @@ export default async function Questions({ searchParams }: { searchParams: Promis
         <label className="lbl" style={{ flex: '1 1 140px' }}>Status<select className="field" name="status" defaultValue={f.status}><option value="">In use</option><option value="published">Published</option><option value="draft">Drafts</option><option value="archived">Archived</option></select></label>
         <button className="btn">Filter</button>
       </form>
+      {batch && <div className="row"><p><b>Showing one import.</b></p><Link className="btn sm" href="/admin/import#history">Import history</Link><Link className="btn sm" href="/admin/questions">Show all questions</Link></div>}
       <Box>{rows.length ? <div className="qlist">{rows.map((q) => <Link key={q.id} href={`/admin/questions/${q.id}`}><span className="qs">{splitStem(q.stem).text}</span><span className="row small soft" style={{ gap: 10 }}>{q.status !== 'published' && <span className="tag gold">{q.status === 'draft' ? 'Draft' : 'Archived'}</span>}<span>{TYPES[q.type]}</span><span>{q.subjects.name}{q.topics ? `, ${q.topics.name}` : ''}</span>{q.images.length > 0 && <span>{plural(q.images.length, 'picture')}</span>}</span></Link>)}</div> : <p>No questions here yet. Write one, or <Link className="link" href="/admin/import">import a batch</Link>.</p>}</Box>
       <div className="row"><span className="soft">{plural(count ?? 0, 'question')}</span>{chosen && <ExportButton subject={chosen} />}{page > 1 && <Link className="btn sm push" href={to(page - 1)}>Previous</Link>}{(count ?? 0) > page * SIZE && <Link className={`btn sm${page > 1 ? '' : ' push'}`} href={to(page + 1)}>Next</Link>}</div>
     </div>

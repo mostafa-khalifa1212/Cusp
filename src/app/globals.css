@@ -201,3 +201,11 @@ summary { cursor: pointer; min-height: 44px; padding: 9px 0; } .fold { border-to
 .msg { max-width: min(85%, 560px); align-self: flex-start; } .msg:first-of-type { margin-top: auto; } .msg.me { align-self: flex-end; } .msg p { padding: 8px 13px; background: var(--wash); border-radius: 4px 10px 9px 10px; } .msg.me p { background: var(--blue); color: #fff; border-radius: 10px 4px 10px 9px; }
 .msg small { display: flex; gap: 10px; align-items: center; color: var(--soft); font-size: 13.5px; } .msg.me small { justify-content: flex-end; } .msg small button { border: 0; background: none; padding: 7px 4px; text-decoration: underline; }
 .say { display: flex; gap: 10px; align-items: flex-end; } .say textarea { flex: 1; field-sizing: content; max-height: 160px; }
+
+/* ---- question to question, and the import history ---- */
+.around { margin-left: auto; gap: 10px; } .hint-on { position: relative; display: inline-flex; flex-direction: column; align-items: center; }
+.bubble { position: absolute; z-index: 5; top: calc(100% + 8px); right: 0; width: max-content; max-width: min(320px, 80vw); padding: 7px 12px; border-radius: 3px 6px 4px 7px; background: #0b1590; color: #fff; font-size: 15px; font-weight: 600; line-height: 1.3; pointer-events: none; opacity: 0; transform: translateY(-4px); transition: opacity .15s, transform .15s var(--out); }
+.hint-on:hover .bubble, .hint-on:has(:focus-visible) .bubble { opacity: 1; transform: none; }
+@media (hover: none) { .around { width: 100%; align-items: start; flex-wrap: nowrap; justify-content: space-between; } .around > span { min-width: 0; } .around > .small { flex: none; padding-top: 11px; } .hint-on { flex: 1 1 0; align-items: start; } .hint-on:last-child { align-items: end; text-align: right; }
+  .bubble { position: static; width: auto; max-width: 100%; padding: 5px 0 0; background: none; color: var(--soft); font-weight: 400; font-size: 14px; opacity: 1; transform: none; overflow-wrap: anywhere; } }
+.batch { padding: 16px 0; border-top: 1.5px solid var(--line); gap: 10px; } .batch:first-child { border-top: 0; padding-top: 0; }

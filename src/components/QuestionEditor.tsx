@@ -6,6 +6,7 @@ import { problem } from '@/lib/import'
 import { browser } from '@/lib/supabase/client'
 import { imageUrl } from '@/lib/supabase/env'
 import { type OptionDraft, type QType, type Question, type Status, type Subject, TYPES } from '@/lib/types'
+import { type Around, Neighbours } from './Neighbours'
 import { QuestionCard } from './QuestionCard'
 import { keyPoints, splitStem, withMap } from '@/lib/points'
 import { TopicOptions } from './TopicOptions'
@@ -15,7 +16,7 @@ export type EditorQuestion = { id?: string; subject_id: string; topic_id: string
 type Opt = OptionDraft & { key: number }
 const L = 'ABCDEFGH', EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }
 
-export function QuestionEditor({ subjects, q, start }: { subjects: Subject[]; q?: EditorQuestion; start?: { subject?: string; topic?: string } }) {
+export function QuestionEditor({ subjects, q, start, around }: { subjects: Subject[]; q?: EditorQuestion; around?: Around | null; start?: { subject?: string; topic?: string } }) {
   const router = useRouter()
   const next = useRef(0)
   const opt = (o?: Partial<OptionDraft>): Opt => ({ body: '', is_correct: false, wrong_note: '', ...o, key: next.current++ })
@@ -98,7 +99,7 @@ export function QuestionEditor({ subjects, q, start }: { subjects: Subject[]; q?
   }
   return (
     <div className="stack lg" onPaste={paste}>
-      <div className="row"><h1>{f.id ? 'Edit question' : 'New question'}</h1>{f.id && <span className={`tag${f.status === 'published' ? '' : ' gold'}`}>{f.status[0].toUpperCase() + f.status.slice(1)}</span>}</div>
+      <div className="row"><h1>{f.id ? 'Edit question' : 'New question'}</h1>{f.id && <span className={`tag${f.status === 'published' ? '' : ' gold'}`}>{f.status[0].toUpperCase() + f.status.slice(1)}</span>}{around && <Neighbours around={around} unsaved={() => dirty.current} />}</div>
       <div className="editor">
         <Box className="stack lg">
           <div className="grid2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))' }}>

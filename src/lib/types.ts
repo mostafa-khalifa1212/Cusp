@@ -44,3 +44,5 @@ export type QuestionDraft = { type: QType; stem: string; topic?: string; options
 export type Event = { id: string; subject_id: string | null; kind: 'lecture' | 'exam' | 'other'; title: string; day: string }
 export type TopicProgress = Topic & { total: number; done: number; graded: number; correct: number; added: string }
 export type Message = { id: number; body: string; at: string; name: string; me: boolean }
+/** One import, and what has become of its questions. */
+export type ImportBatch = { id: string; created_at: string; total: number; topics: string[]; subject_id: string; subject: string; by: string | null; published: number; draft: number; archived: number; solved: number }

@@ -4,11 +4,12 @@ import Link from 'next/link'
 import { FixError, ResolveReport } from '@/components/AdminLists'
 import { Announce } from '@/components/Announce'
 import { AutoRefresh } from '@/components/Live'
+import { ImportHistory } from '@/components/ImportHistory'
 import { Cols } from '@/components/StatsView'
 import { Box, Fig, Online } from '@/components/ui'
 import { ago, hours, pct, plural, secs, stamp } from '@/lib/format'
-import { call, requireAdmin } from '@/lib/supabase/server'
-import type { Activity } from '@/lib/types'
+import { call, requireAdmin, tryCall } from '@/lib/supabase/server'
+import type { Activity, ImportBatch } from '@/lib/types'
 
 export const metadata: Metadata = { title: 'Admin' }
 type Overview = {
@@ -20,7 +21,7 @@ type Overview = {
 }
 export default async function Admin() {
   const me = await requireAdmin()
-  const [o, a] = await Promise.all([call<Overview>('admin_overview'), call<Activity>('admin_activity')])
+  const [o, a, imports] = await Promise.all([call<Overview>('admin_overview'), call<Activity>('admin_activity'), tryCall<ImportBatch[]>('import_history', { p_limit: 1 })])
   return (
     <div className="stack lg">
       <AutoRefresh />
@@ -38,6 +39,7 @@ export default async function Admin() {
         <Box className="stack"><h2>Questions by subject</h2><table><thead><tr><th>Subject</th><th className="n">Published</th><th className="n">Drafts</th></tr></thead><tbody>{o.subjects.map((s) => <tr key={s.id}><td><Link href={`/admin/questions?subject=${s.id}`}><b>{s.name}</b></Link></td><td className="n">{s.published}</td><td className="n">{s.drafts}</td></tr>)}</tbody></table></Box>
         <Box className="stack"><h2>Most often wrong</h2>{o.hardest.length ? <div className="qlist">{o.hardest.map((q) => <Link key={q.id} href={`/admin/questions/${q.id}`}><span className="qs">{splitStem(q.stem).text}</span><span className="soft small">{pct(q.correct, q.graded)} correct over {q.graded} answers, {q.subject}</span></Link>)}</div> : <p className="soft">Shows up once a question has five answers.</p>}</Box>
       </div>
+      {imports && imports.length > 0 && <Box className="stack"><h2>Last import</h2><ImportHistory items={imports} last /><div><Link className="btn sm" href="/admin/import#history">All imports</Link></div></Box>}
       {o.errors && <Box className="stack"><h2>Tell everyone</h2><p>Sends a notification to every student who turned them on, for a new lecture for example.</p><Announce /></Box>}
     </div>
   )

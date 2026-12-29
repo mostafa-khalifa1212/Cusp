@@ -225,3 +225,17 @@ test('deleting your own account removes it and hands the party over', async () =
   await fails(owner.rpc('delete_me'), /owner cannot/); await ok(c.rpc('delete_me')); assert.equal(sql(`select (select count(*) from auth.users where id = '${id}') + (select count(*) from public.sessions where user_id = '${id}') + (select count(*) from public.party_messages where user_id = '${id}')`), '0')
   assert.equal((await ok(s2.rpc('party_board', { p_party: p }))).mine, true); await fails(c.rpc('my_stats'), /sign in/); await ok(s2.rpc('leave_party', { p_party: p }))
 })
+test('an import can be drafted, archived, published and deleted as one', async () => {
+  const rows = [{ type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 1', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }, { type: 'enumerate', topic: 'Lec. 9 Batch: A', stem: 'Batch 2', model_answer: 'x' }, { type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 3', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }]
+  assert.equal(await ok(owner.rpc('import_questions', { p_subject: subject, p_status: 'published', p_rows: rows })), 3)
+  const last = async () => (await ok(owner.rpc('import_history', { p_limit: 1 })))[0], n = (b) => [b.published, b.draft, b.archived], to = (x) => ok(owner.rpc('change_import', { p_import: b.id, p_to: x }))
+  const b = await last(); assert.deepEqual([b.total, b.topics, b.subject_id, b.by, ...n(b)], [3, ['Lec. 9 Batch: B', 'Lec. 9 Batch: A'], subject, 'Owner', 3, 0, 0])
+  assert.deepEqual(await to('draft'), { changed: 3, kept: 0 }); assert.deepEqual(n(await last()), [0, 3, 0])
+  sql(`update public.questions set model_answer = '' where stem = 'Batch 2' and import_id = '${b.id}'`); assert.deepEqual(await to('published'), { changed: 2, kept: 1 })
+  sql(`update public.questions set status = 'archived' where stem = 'Batch 2' and import_id = '${b.id}'`); await to('draft'); assert.deepEqual(n(await last()), [0, 2, 1], 'one put away by hand stays away')
+  await to('archived'); assert.deepEqual(n(await last()), [0, 0, 3]); await to('draft'); assert.deepEqual(n(await last()), [0, 3, 0]); await to('published')
+  for (const x of ['import_history', 'change_import']) await fails(s1.rpc(x, x === 'import_history' ? {} : { p_import: b.id, p_to: 'deleted' }), /Admins only/)
+  await fails(s1.from('imports').select()); await fails(owner.rpc('change_import', { p_import: b.id, p_to: 'gone' }), /Unknown/)
+  const topic = sql(`select topic_id from public.questions where stem = 'Batch 1' and import_id = '${b.id}'`); await ok(s1.rpc('start_session', { p_subject: subject, p_topics: [topic], p_mode: 'study', p_count: 1, p_filter: 'all', p_minutes: null }))
+  assert.deepEqual(await to('deleted'), { changed: 2, kept: 1 }); const d = await last(); assert.deepEqual([d.total, ...n(d), d.solved], [3, 0, 0, 1, 1])
+})

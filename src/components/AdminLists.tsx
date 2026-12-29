@@ -39,9 +39,9 @@ export function AdminForm() {
     <label className="lbl">Make someone an admin<small>A Gmail address works too. They sign in with Google.</small><input className="field" type="email" required value={v} onChange={(e) => setV(e.target.value)} /></label>
     {err && <p className="err" role="alert">{err}</p>}<div><button className="btn hot" disabled={busy}>Add admin</button></div></form>
 }
-function Sure({ children, onYes, label }: { children: string; onYes: () => void; label: string }) {
+export function Sure({ children, onYes, label, disabled }: { children: string; onYes: () => void; label: string; disabled?: boolean }) {
   const [sure, setSure] = useState(false)
-  return <button type="button" className={`btn sm${sure ? ' warn' : ''}`} aria-label={sure ? `Really ${label}?` : label} onBlur={() => setSure(false)} onClick={() => { if (sure) { setSure(false); onYes() } else setSure(true) }}>{sure ? 'Sure?' : children}</button>
+  return <button type="button" className={`btn sm${sure ? ' warn' : ''}`} disabled={disabled} aria-label={sure ? `Really ${label}?` : label} onBlur={() => setSure(false)} onClick={() => { if (sure) { setSure(false); onYes() } else setSure(true) }}>{sure ? 'Sure?' : children}</button>
 }
 export function RemoveAdmin({ email }: { email: string }) {
   const { run, err } = useRun()
