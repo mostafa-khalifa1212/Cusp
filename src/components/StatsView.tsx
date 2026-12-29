@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Bar, Box, Fig } from './ui'
-import { addDays, dayName, hours, pct, plural, secs, share, stamp } from '@/lib/format'
+import { WeakList } from './WeakList'
+import { addDays, dayName, hours, num, pct, plural, secs, share, stamp } from '@/lib/format'
 import type { Stats } from '@/lib/types'
 
 export function Cols({ data, max, short }: { data: { day: string; v: number; t: string }[]; max: number; short?: boolean }) {
@@ -17,7 +18,7 @@ export function StatsView({ s, own = true }: { s: Stats; own?: boolean }) {
   return (
     <div className="stack lg">
       <div className="figures">
-        <Fig n={s.solved.toLocaleString('en')} label="questions solved" note={`${s.solved_week} this week`} /><Fig n={pct(s.correct, s.graded)} label="answered correctly" note={`${s.correct} of ${s.graded}`} />
+        <Fig n={s.solved.toLocaleString('en')} label="questions solved" note={`${s.solved_week} this week`} /><Fig n={pct(s.correct, s.graded)} label="answered correctly" note={`${num(s.correct)} of ${s.graded}`} />
         <Fig n={secs(s.avg_ms)} label="average per question" note={`${secs(s.avg_ms_week)} this week`} /><Fig n={s.streak} label="day streak" note={`best ever: ${s.best_streak}`} /><Fig n={hours(s.total_ms)} label="time spent solving" />
       </div>
       <Box className="stack"><h2>The last six months</h2>
@@ -27,9 +28,9 @@ export function StatsView({ s, own = true }: { s: Stats; own?: boolean }) {
         <Box className="stack"><h2>Correct, by day</h2><Cols max={100} data={recent.map((d) => ({ day: d.day, v: share(d.correct, d.graded), t: pct(d.correct, d.graded) }))} /></Box>
         <Box className="stack"><h2>Seconds per question</h2><Cols max={Math.max(1, ...recent.map((d) => d.avg_ms ?? 0))} data={recent.map((d) => ({ day: d.day, v: d.avg_ms ?? 0, t: String(Math.round((d.avg_ms ?? 0) / 1000)) }))} /></Box>
       </div> : <Box>{own ? <p>Solve a few questions and your charts appear here. <Link className="link" href="/practice">Start solving</Link></p> : <p>No answers yet.</p>}</Box>}
-      <section className="stack"><h2>By subject</h2><Box>{s.subjects.map((x) => <div className="subj" key={x.id}><h3>{x.name}</h3><Bar value={share(x.done, x.total)} label={`${x.done} of ${x.total} questions done`} /><span><b>{x.done}</b>/{x.total} done</span><span><b>{pct(x.correct, x.graded)}</b> right</span><span><b>{secs(x.avg_ms)}</b> each</span></div>)}</Box></section>
-      {s.topics.length > 0 && <section className="stack"><h2>By topic, weakest first</h2><Box><table><thead><tr><th>Topic</th><th className="n">Correct</th><th className="n">Answered</th></tr></thead><tbody>{s.topics.slice(0, 12).map((t) => <tr key={t.id}><td><b>{t.name}</b><br /><span className="soft small">{t.subject}</span></td><td className="n">{pct(t.correct, t.graded)}</td><td className="n">{t.graded}</td></tr>)}</tbody></table></Box></section>}
-      {s.sessions.length > 0 && <section className="stack"><h2>Recent sessions</h2><Box><table><thead><tr><th>Session</th><th className="n">Answered</th><th className="n">Correct</th></tr></thead><tbody>{s.sessions.map((x) => <tr key={x.id}><td>{own ? <Link href={`/session/${x.id}`}><b>{x.subject ?? 'All mixed'}</b></Link> : <b>{x.subject ?? 'All mixed'}</b>}<br /><span className="soft small">{x.mode === 'exam' ? 'Exam' : 'Study'}, {stamp(x.started_at)}{x.finished_at ? '' : ', still open'}</span></td><td className="n">{x.answered}/{x.total}</td><td className="n">{x.finished_at || x.mode === 'study' ? x.mcqs ? `${x.correct}/${x.mcqs}` : '–' : 'sealed'}</td></tr>)}</tbody></table></Box></section>}
+      <section className="stack"><h2>By subject</h2><Box>{s.subjects.map((x) => <div className="subj" key={x.id}><h3>{own ? <Link href={`/subjects/${x.id}`}>{x.name}</Link> : x.name}</h3><Bar value={share(x.done, x.total)} label={`${x.done} of ${x.total} questions done`} /><span><b>{x.done}</b>/{x.total} done</span><span><b>{pct(x.correct, x.graded)}</b> right</span><span><b>{secs(x.avg_ms)}</b> each</span></div>)}</Box></section>
+      <WeakList topics={s.topics} title="Weakest first" limit={15} own={own} />
+      {s.sessions.length > 0 && <section className="stack"><h2>Recent sessions</h2><Box><table><thead><tr><th>Session</th><th className="n">Answered</th><th className="n">Correct</th></tr></thead><tbody>{s.sessions.map((x) => <tr key={x.id}><td>{own ? <Link href={`/session/${x.id}`}><b>{x.subject ?? 'All mixed'}</b></Link> : <b>{x.subject ?? 'All mixed'}</b>}<br /><span className="soft small">{x.mode === 'exam' ? 'Exam' : 'Study'}, {stamp(x.started_at)}{x.finished_at ? '' : ', still open'}</span></td><td className="n">{x.answered}/{x.total}</td><td className="n">{x.finished_at || x.mode === 'study' ? x.mcqs ? `${num(x.correct)}/${x.mcqs}` : '–' : 'sealed'}</td></tr>)}</tbody></table></Box></section>}
     </div>
   )
 }

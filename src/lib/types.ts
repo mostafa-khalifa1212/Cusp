@@ -6,9 +6,11 @@ export const TYPES: Record<QType, string> = { mcq: 'Multiple choice', enumerate:
 
 export type Profile = { id: string; email: string; full_name: string; role: Role; active: boolean }
 export type Topic = { id: string; name: string; subject_id: string; position: number }
-export type Subject = { id: string; name: string; position: number; visible: boolean; topics: Topic[] }
+export type Subject = { id: string; name: string; position: number; visible: boolean; overview?: string; topics: Topic[] }
 
-export type Reveal = { is_correct: boolean | null; correct_option_id: string | null; wrong_note: string | null; explanation: string; model_answer: string }
+export type Reveal = { is_correct: boolean | null; correct_option_id: string | null; wrong_note: string | null; explanation: string; model_answer: string
+  /** The key points ticked by the student; null until they mark it, undefined while the database is older than migration 0003. */
+  marks?: number[] | null; score?: number | null }
 export type Answer = { option_id: string | null; text: string; time_ms: number }
 export type Question = {
   id: string; type: QType; stem: string; images: string[]; subject: string; topic: string | null
@@ -17,7 +19,7 @@ export type Question = {
 export type Session = { id: string; mode: Mode; started_at: string; finished_at: string | null; seconds_left: number | null; subject: string | null; questions: Question[] }
 
 export type Stats = {
-  today: string; goal: number; streak: number; best_streak: number
+  today: string; due?: number; goal: number; streak: number; best_streak: number
   solved: number; solved_today: number; solved_week: number; graded: number; correct: number; avg_ms: number | null; total_ms: number
   graded_week: number; correct_week: number; avg_ms_week: number | null
   days: { day: string; n: number; graded: number; correct: number; avg_ms: number | null }[]
@@ -37,4 +39,8 @@ export type Activity = {
 }
 
 export type OptionDraft = { id?: string; body: string; is_correct: boolean; wrong_note: string }
-export type QuestionDraft = { type: QType; stem: string; topic?: string; options: OptionDraft[]; model_answer: string; explanation: string }
+export type QuestionDraft = { type: QType; stem: string; topic?: string; options: OptionDraft[]; model_answer: string; explanation: string; images?: string[] }
+
+export type Event = { id: string; subject_id: string | null; kind: 'lecture' | 'exam' | 'other'; title: string; day: string }
+export type TopicProgress = Topic & { total: number; done: number; graded: number; correct: number; added: string }
+export type Message = { id: number; body: string; at: string; name: string; me: boolean }

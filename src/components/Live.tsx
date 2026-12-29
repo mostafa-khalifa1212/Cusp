@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { browser } from '@/lib/supabase/client'
 
 /** Runs `fn` every `ms` while the tab is visible, and again as soon as it becomes visible. */
-function useWhileVisible(fn: () => void, ms: number) {
+export function useWhileVisible(fn: () => void, ms: number) {
   const latest = useRef(fn)
   useEffect(() => { latest.current = fn })
   useEffect(() => {

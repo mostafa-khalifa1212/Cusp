@@ -1,0 +1,25 @@
+'use client'
+import { type FormEvent, useState } from 'react'
+import { plural } from '@/lib/format'
+
+/** A notification to every student who asked to hear about new lectures. */
+export function Announce({ title: t0 = '', text: x0 = '', url = '/home', onDone }: { title?: string; text?: string; url?: string; onDone?: () => void }) {
+  const [title, setTitle] = useState(t0), [text, setText] = useState(x0)
+  const [msg, setMsg] = useState<[boolean, string] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const send = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true); setMsg(null)
+    try {
+      const r = await fetch('/api/announce', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, text, url }) }), j = await r.json()
+      setMsg(r.ok ? [true, j.sent ? `Sent to ${plural(j.sent, 'device')}.` : 'Nobody has turned notifications on yet.'] : [false, j.error])
+      if (r.ok && j.sent) { setTitle(''); setText('') }
+    } catch { setMsg([false, 'Not sent. Check your connection.']) }
+    setBusy(false)
+  }
+  return <form className="stack" onSubmit={send}>
+    <label className="lbl">Title<input className="field" required maxLength={80} placeholder="New in Microbiology: Lecture 12" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+    <label className="lbl">Text<input className="field" maxLength={200} placeholder="40 questions are ready" value={text} onChange={(e) => setText(e.target.value)} /></label>
+    {msg && <p className={msg[0] ? 'okmsg' : 'err'} role="status">{msg[1]}</p>}
+    <div className="row"><button className="btn hot" disabled={busy || !title.trim()}>Notify everyone</button>{onDone && <button type="button" className="btn" onClick={onDone}>{msg?.[0] ? 'Close' : 'Not now'}</button>}</div>
+  </form>
+}

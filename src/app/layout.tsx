@@ -7,6 +7,7 @@ import './globals.css'
 export const metadata: Metadata = {
   title: { default: SITE.name, template: `%s | ${SITE.name}` },
   description: `Question practice for ${SITE.audience}, with your accuracy, timing and streak on every subject.`,
+  appleWebApp: { capable: true, title: SITE.name, statusBarStyle: 'default' },
   verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
 }
 export const viewport: Viewport = { themeColor: '#fffefa', width: 'device-width', initialScale: 1 }

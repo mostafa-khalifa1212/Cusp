@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parse } from '../src/lib/import.ts'
+import { parse, toText } from '../src/lib/import.ts'
+import { byLecture, readName } from '../src/lib/lectures.ts'
+import { keyPoints } from '../src/lib/points.ts'
 
 test('reads topics, notes, multi-line stems and written questions', () => {
   const r = parse(`# First topic\nQ1: Which one?\nI) one\nII) two\nA) red >> not red\n*B) blue\nC. green\nExplanation: because\nA) is a trap\n\nQ: Compare x and y\nType: compare\nModel answer:\nx is\ny is\n# Second\nQ: Again?\nA) 1\nB) 2\nAnswer: A`)
@@ -21,4 +23,21 @@ test('reads spreadsheets with quotes, line breaks and gaps', () => {
   assert.deepEqual(r[0].q.options.map((o) => [o.body, o.is_correct, o.wrong_note]), [['one', false, 'no, never'], ['three', true, '']])
   assert.deepEqual(r.map((x) => x.error), [null, 'No option is marked correct'])
   assert.equal(parse('topic\tquestion\ta\tb\tcorrect\nT\tHm?\t1\t2\tb')[0].error, null)
+})
+test('reads pictures and writes the same questions back', () => {
+  const src = '# Lec. 1 A: b\nQ: One?\nImage: heart one.png\nA) x >> no\n*B) y\nExplanation: e\nline two\n\nQ: Two\nType: enumerate\nModel answer: a\nb\n# Second\nQ: Three?\n*A) 1\nB) 2'
+  const r = parse(src).map((x) => { assert.equal(x.error, null); return x.q })
+  assert.deepEqual(r[0].images, ['heart one.png'])
+  assert.deepEqual(parse(toText(r)).map((x) => x.q), r)
+})
+test('puts topics under their lecture, in number order', () => {
+  const t = ['Lec. 11 Mycology: Diagnosis', 'Lec. 9-10 Immune: Tumors', 'Lec. 4 Anticholinergics: Atropine', 'Loose', 'Lec. 4 Cholinomimetics: Effects', 'Lec. 11 Infection control: Sharps', 'Lecture 2 Genetics', 'Lecithin'].map((name, i) => ({ id: String(i), name }))
+  assert.deepEqual(byLecture(t).map((l) => [l.label, l.titles, l.topics.length]), [['Lecture 2', ['Genetics'], 1], ['Lecture 4', ['Anticholinergics', 'Cholinomimetics'], 2], ['Lecture 9-10', ['Immune'], 1], ['Lecture 11', ['Mycology', 'Infection control'], 2], ['Other topics', [], 2]])
+  assert.equal(readName('Lec. 4 Anticholinergics: Atropine').sub, 'Atropine'); assert.equal(readName('Lecture 2 Genetics').sub, 'Genetics'); assert.equal(readName('Loose').sub, 'Loose')
+})
+test('splits a model answer into key points', () => {
+  assert.equal(keyPoints('One paragraph.').total, 1)
+  assert.deepEqual(keyPoints('Advantages:\n- cheap\n2) strong\n').lines.map((l) => [l.text, l.point]), [['Advantages:', null], ['cheap', 0], ['strong', 1]])
+  const k = keyPoints('Point | Gypsum | Wax\n--- | --- | ---\nSetting | chemical | thermal\nUse | casts | patterns')
+  assert.equal(k.total, 2); assert.deepEqual(k.lines[0].cells, ['Point', 'Gypsum', 'Wax']); assert.equal(k.lines[0].point, null)
 })

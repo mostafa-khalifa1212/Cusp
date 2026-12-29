@@ -1,11 +1,14 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { type ClipboardEvent, useEffect, useRef, useState } from 'react'
+import { plural } from '@/lib/format'
 import { problem } from '@/lib/import'
 import { browser } from '@/lib/supabase/client'
 import { imageUrl } from '@/lib/supabase/env'
 import { type OptionDraft, type QType, type Question, type Status, type Subject, TYPES } from '@/lib/types'
 import { QuestionCard } from './QuestionCard'
+import { keyPoints } from '@/lib/points'
+import { TopicOptions } from './TopicOptions'
 import { Box } from './ui'
 
 export type EditorQuestion = { id?: string; subject_id: string; topic_id: string | null; type: QType; status: Status; stem: string; images: string[]; model_answer: string; explanation: string; options: OptionDraft[] }
@@ -100,7 +103,7 @@ export function QuestionEditor({ subjects, q, start }: { subjects: Subject[]; q?
         <Box className="stack lg">
           <div className="grid2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))' }}>
             <label className="lbl">Subject<select className="field" value={f.subject_id} onChange={(e) => { set({ subject_id: e.target.value, topic_id: null }); setTopic(null) }}>{subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-            <div className="stack" style={{ gap: 8 }}><label className="lbl">Topic<select className="field" value={topic !== null ? '+' : f.topic_id ?? ''} onChange={(e) => { if (e.target.value === '+') setTopic(''); else { setTopic(null); set({ topic_id: e.target.value || null }) } }}><option value="">None</option>{topics.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}<option value="+">New topic…</option></select></label>
+            <div className="stack" style={{ gap: 8 }}><label className="lbl">Topic<select className="field" value={topic !== null ? '+' : f.topic_id ?? ''} onChange={(e) => { if (e.target.value === '+') setTopic(''); else { setTopic(null); set({ topic_id: e.target.value || null }) } }}><option value="">None</option><TopicOptions topics={topics} /><option value="+">New topic…</option></select></label>
               {topic !== null && <input className="field" aria-label="New topic name" autoFocus maxLength={120} value={topic} onChange={(e) => { dirty.current = true; setTopic(e.target.value) }} />}</div>
           </div>
           <fieldset><legend>Type</legend><div className="chips">{(Object.entries(TYPES) as [QType, string][]).map(([k, t]) => <label className="chip" key={k}><input type="radio" name="type" checked={f.type === k} onChange={() => set({ type: k })} />{t}</label>)}</div></fieldset>
@@ -122,7 +125,7 @@ export function QuestionEditor({ subjects, q, start }: { subjects: Subject[]; q?
               </div>)}
               {opts.length < 8 && <div><button type="button" className="btn sm" onClick={() => setOpts([...opts, opt()])}>Add option</button></div>}
             </fieldset>
-          ) : <label className="lbl">Model answer<small>Shown after the student submits their own.</small><textarea className="field" rows={8} value={f.model_answer} onChange={(e) => set({ model_answer: e.target.value })} /></label>}
+          ) : <label className="lbl">Model answer<small>Put each key point on its own line. Students tick the ones they wrote, and each is worth the same. End a line with : to make it a heading, or put | between cells for a table whose first row is the heading.</small><textarea className="field" rows={8} value={f.model_answer} onChange={(e) => set({ model_answer: e.target.value })} />{f.model_answer.trim() && <small>{plural(keyPoints(f.model_answer).total, 'key point')}</small>}</label>}
           <label className="lbl">Explanation<small>Optional. Shown to everyone after answering.</small><textarea className="field" rows={4} value={f.explanation} onChange={(e) => set({ explanation: e.target.value })} /></label>
           {msg && <p className={msg[0] ? 'okmsg' : 'err'} role="status">{msg[1]}</p>}
           <div className="row"><button type="button" className="btn hot" disabled={busy || uploads > 0} onClick={() => save('published')}>{f.status === 'published' ? 'Save' : 'Publish'}</button><button type="button" className="btn" disabled={busy || uploads > 0} onClick={() => save('published', true)}>{f.status === 'published' ? 'Save and write another' : 'Publish and write another'}</button><button type="button" className="btn" disabled={busy || uploads > 0} onClick={() => save('draft')}>{f.status === 'published' ? 'Take offline' : 'Save draft'}</button>

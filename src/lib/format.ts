@@ -25,3 +25,6 @@ export const ago = (iso: string | null) => {
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : m < 10080 ? plural(Math.floor(m / 1440), 'day') + ' ago' : stamp(iso)
 }
 export const stamp = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' })
+/** Marks can be parts of one, such as 7.5 */
+export const num = (n: number) => String(Math.round(n * 10) / 10)
+export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i

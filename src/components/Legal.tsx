@@ -13,7 +13,7 @@ export function Legal({ title, children }: { title: string; children: ReactNode 
   return (
     <>
       <header className="hdr"><div className="wrap top"><Logo /></div></header>
-      <main className="wrap page legal"><h1>{title}</h1><p className="soft">In effect from 27 December 2026</p><Box className="stack">{children}</Box><div className="row"><Link className="link" href="/">Home</Link><LegalLinks /></div></main>
+      <main className="wrap page legal"><h1>{title}</h1><p className="soft">In effect from 29 December 2026</p><Box className="stack">{children}</Box><div className="row"><Link className="link" href="/">Home</Link><LegalLinks /></div></main>
     </>
   )
 }

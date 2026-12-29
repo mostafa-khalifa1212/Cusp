@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { createServerClient } from '@supabase/ssr'
-import type { Profile, Stats, Subject } from '../types'
+import type { Event, Profile, Stats, Subject } from '../types'
 import { SUPABASE_KEY, SUPABASE_URL, configured } from './env'
 
 export const server = cache(async () => {
@@ -41,6 +41,18 @@ export async function call<T>(fn: string, args?: object): Promise<T> {
   if (error) throw new Error(error.message)
   return data as T
 }
+/** For parts that need the newest migration: null instead of an error while the database does not have it yet. */
+export async function tryCall<T>(fn: string, args?: object): Promise<T | null> {
+  const { data, error } = await (await server()).rpc(fn, args)
+  if (error && error.code !== 'PGRST202') throw new Error(error.message)
+  return error ? null : (data as T)
+}
+/** Exams, lectures and other dates, soonest first. Null while the table does not exist. */
+export const getEvents = cache(async () => {
+  const { data, error } = await (await server()).from('events').select('id,subject_id,kind,title,day').order('day').order('title')
+  if (error && error.code !== 'PGRST205' && error.code !== '42P01') throw new Error(error.message)
+  return error ? null : (data as Event[])
+})
 export const getStats = cache(() => call<Stats>('my_stats'))
 export async function getSubjects(): Promise<Subject[]> {
   const { data, error } = await (await server()).from('subjects').select('*,topics(*)').order('position').order('name').order('position', { referencedTable: 'topics' })

@@ -13,7 +13,9 @@ export default function Privacy() {
       <ul>
         <li>Your answers, whether they were right, and how long each one took</li>
         <li>Your practice sessions, the questions you flag, and the mistakes you report</li>
-        <li>The study parties you create or join</li>
+        <li>The study parties you create or join, and the messages you write in them</li>
+        <li>If you turn notifications on, an address your browser gives us for sending them to that device</li>
+        <li>When something on the site breaks for you: the error, the page and your browser type. It is not saved with your name.</li>
         <li>When you were last online</li>
         <li>Technical records of your sign-ins, such as IP address and browser type, which keep accounts secure</li>
       </ul>
@@ -21,15 +23,15 @@ export default function Privacy() {
       <p>We use it to sign you in, show you your progress, run study parties, fix questions and keep the site working. We do not show ads, sell your information, or use the information from your Google account for anything else.</p>
       <h2>Who can see it</h2>
       <ul>
-        <li><b>Other students</b> see your name and practice statistics only if you are in the same party.</li>
-        <li><b>The admins of {SITE.name}</b> can see your name, email, practice statistics and when you were last online.</li>
-        <li><b>The companies that run our systems</b> process it for us: Supabase stores the accounts and the database, and Vercel delivers the website. Their computers may be outside Egypt.</li>
+        <li><b>Other students</b> see your name and practice statistics only if you are in the same party. Everyone in a party can read its messages.</li>
+        <li><b>The admins of {SITE.name}</b> can see your name, email, practice statistics and when you were last online. The site has no page where they can read party messages. The person who runs the database could, and would only do so if a message was reported to us or the law requires it.</li>
+        <li><b>The companies that run our systems</b> process it for us: Supabase stores the accounts and the database, and Vercel delivers the website. Google sends our admins their alert emails, which can include the text of a mistake you report. If you turn notifications on, your browser’s maker (Google, Apple, Mozilla or Microsoft) delivers them. Their computers may be outside Egypt.</li>
       </ul>
       <p>We share it with nobody else, unless the law requires it.</p>
       <h2>Cookies</h2>
       <p>We use only the cookies that keep you signed in. There are no advertising or tracking cookies.</p>
       <h2>Keeping and deleting it</h2>
-      <p>We keep your information while you have an account. To see it, correct it or have it deleted, write to <Contact /> from the email address you sign in with. We delete your account, your answers and any party you own within 30 days. You can change your name yourself on the Account page. You can also remove {SITE.name} from your Google or Microsoft account settings at any time, which stops future sign-ins but does not delete what is saved here.</p>
+      <p>We keep your information while you have an account. You can change your name and delete your account yourself on the Account page. Deleting removes your answers and messages at once, and a party you own passes to its next member. To see what we have or to correct it, write to <Contact /> from the email address you sign in with. You can also remove {SITE.name} from your Google or Microsoft account settings at any time, which stops future sign-ins but does not delete what is saved here.</p>
       <h2>Changes and questions</h2>
       <p>If this policy changes, we update this page and its date. For any question, write to <Contact />.</p>
     </Legal>

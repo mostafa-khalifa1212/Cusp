@@ -1,5 +1,6 @@
 'use client'
 import { Burst } from './Burst'
+import { ModelAnswer } from './ModelAnswer'
 import { imageUrl } from '@/lib/supabase/env'
 import type { Question } from '@/lib/types'
 
@@ -10,9 +11,11 @@ type Props = {
   cut?: string[]; onCut?: (id: string) => void
   /** Sparks on the right answer, just after it was given. */
   burst?: boolean
+  /** The key points a student ticked in the model answer. */
+  ticks?: number[] | null; onTick?: (t: number[]) => void
 }
 /** One question, before or after it is answered. Used while solving, in results and in the admin preview. */
-export function QuestionCard({ q, pick = q.answer?.option_id ?? null, onPick, text = q.answer?.text ?? '', onText, cut = [], onCut, burst }: Props) {
+export function QuestionCard({ q, pick = q.answer?.option_id ?? null, onPick, text = q.answer?.text ?? '', onText, cut = [], onCut, burst, ticks = q.reveal?.marks, onTick }: Props) {
   const r = q.reveal
   return (
     <div className="q">
@@ -49,7 +52,7 @@ export function QuestionCard({ q, pick = q.answer?.option_id ?? null, onPick, te
       {r && (
         <div className="stack" aria-live="polite">
           {q.type === 'mcq' && !r.is_correct && r.wrong_note && <p className="why pre"><b>Why not that one? </b>{r.wrong_note}</p>}
-          {q.type !== 'mcq' && <div className="expl"><h3>Model answer</h3><p className="pre">{r.model_answer}</p></div>}
+          {q.type !== 'mcq' && <div className="expl"><h3>Model answer</h3>{onTick && <p className="small" style={{ marginBottom: 8 }}>Tick each point that is in your answer.</p>}<ModelAnswer src={r.model_answer} ticks={ticks} onTick={onTick} /></div>}
           {r.explanation && <div className="expl"><h3>Explanation</h3><p className="pre">{r.explanation}</p></div>}
         </div>
       )}

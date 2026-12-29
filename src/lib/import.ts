@@ -9,6 +9,7 @@ const asType = (s: string): QType | null => {
 
 export function problem(q: QuestionDraft): string | null {
   if (!q.stem.trim()) return 'The question is empty'
+  if ((q.images?.length ?? 0) > 6) return 'It has more than 6 pictures'
   if (q.type !== 'mcq') return q.model_answer.trim() ? null : 'The model answer is missing'
   if (q.options.length < 2) return 'It needs at least two options'
   if (q.options.length > 8) return 'It has more than 8 options'
@@ -25,7 +26,8 @@ export function problem(q: QuestionDraft): string | null {
  *   A) An option >> why it is wrong   (the note is optional)
  *   *B) The correct option
  *   Explanation: ...
- *   Model answer: ...     (written questions)
+ *   Model answer: ...     (written questions, one key point on each line)
+ *   Image: heart.png      (a picture chosen together with the text)
  */
 export function parseText(src: string): Row[] {
   const rows: Row[] = []
@@ -44,6 +46,7 @@ export function parseText(src: string): Row[] {
     if (!cur) { if (s) rows.push({ line: i + 1, error: `Line ${i + 1} is outside a question. Start each question with "Q:"`, q: { type: 'mcq', stem: s, topic, options: [], model_answer: '', explanation: '' } }); return }
     const row: Row = cur
     if ((m = s.match(/^type\s*:\s*(.+)$/i))) { const t = asType(m[1]); if (t) row.q.type = t; else bad(row, `"${m[1]}" is not a question type`); return }
+    if ((m = s.match(/^(?:image|picture)\s*:\s*(.+\.(?:png|jpe?g|webp|gif))$/i))) { row.q.images = [...(row.q.images ?? []), m[1]]; return }
     if ((m = s.match(/^explanation\s*:\s*(.*)$/i))) { row.q.explanation = m[1]; add = (t) => { row.q.explanation += `\n${t}` }; return }
     if ((m = s.match(/^(?:model\s+)?answer\s*:\s*(.*)$/i))) {
       if (/^[A-H]\.?$/i.test(m[1].trim()) && row.q.options.length) { // "Answer: C" also marks the correct option
@@ -86,7 +89,7 @@ export function csvRows(src: string): string[][] {
   return out.filter((r) => r.some((x) => x.trim()))
 }
 
-export const CSV_HEAD = 'topic,type,question,a,b,c,d,e,correct,why_a,why_b,why_c,why_d,why_e,explanation,model_answer'
+export const CSV_HEAD = 'topic,type,question,a,b,c,d,e,correct,why_a,why_b,why_c,why_d,why_e,explanation,model_answer,image'
 export function parseCsv(src: string): Row[] {
   const [head = [], ...body] = csvRows(src)
   const at = new Map(head.map((h, i) => [h.trim().toLowerCase().replace(/[\s-]+/g, '_').replace(/^option_/, ''), i]))
@@ -96,8 +99,19 @@ export function parseCsv(src: string): Row[] {
     const type = asType(get('type') || 'mcq'), correct = get('correct').toUpperCase()
     // letters stay tied to their columns even when a column before them is empty
     const options = [...L].map((c) => ({ body: get(c.toLowerCase()), is_correct: correct === c, wrong_note: get(`why_${c.toLowerCase()}`) })).filter((o) => o.body)
-    return done({ line: i + 2, error: type ? null : `"${get('type')}" is not a question type`, q: { type: type ?? 'mcq', stem: get('question'), topic: get('topic'), options, model_answer: get('model_answer'), explanation: get('explanation') } })
+    return done({ line: i + 2, error: type ? null : `"${get('type')}" is not a question type`, q: { type: type ?? 'mcq', stem: get('question'), topic: get('topic'), options, model_answer: get('model_answer'), explanation: get('explanation'), ...(get('image') ? { images: get('image').split(/\s*;\s*/) } : {}) } })
   })
 }
 /** Tables pasted from Excel or saved as CSV start with a header row; anything else is the text format. */
 export const parse = (src: string) => (/^\uFEFF?[^\n]*\bquestion\b[^\n]*[,;\t]/i.test(src) && !/^\s*(#|Q)/.test(src) ? parseCsv(src) : parseText(src))
+
+/** The text format again, from saved questions. Reading it back gives the same questions. */
+export const toText = (list: QuestionDraft[]) => {
+  let topic: string | undefined
+  return list.map((q) => [
+    ...((q.topic ?? '') !== topic ? [`# ${(topic = q.topic ?? '') || 'No topic'}`, ''] : []),
+    `Q: ${q.stem}`, ...(q.type === 'mcq' ? [] : [`Type: ${q.type}`]), ...(q.images ?? []).map((i) => `Image: ${i}`),
+    ...q.options.map((o, i) => `${o.is_correct ? '*' : ''}${L[i]}) ${o.body}${o.wrong_note ? ` >> ${o.wrong_note}` : ''}`),
+    ...(q.model_answer ? [`Model answer: ${q.model_answer}`] : []), ...(q.explanation ? [`Explanation: ${q.explanation}`] : []), '',
+  ].join('\n')).join('\n')
+}

@@ -62,3 +62,21 @@ In Supabase, **Authentication > URL Configuration**:
 - Redirect URLs: add `https://YOUR-SITE/auth/callback**`
 
 Sign in. You should see **Admin** in the menu.
+
+## 6. Notifications and alert emails (optional)
+
+Everything else works without this part. Add these in Vercel under **Settings > Environment Variables**, then redeploy. All three are secret: never write them in a file, a chat or the repository.
+
+| Name | What it does | Where it comes from |
+|---|---|---|
+| `SUPABASE_SECRET_KEY` | Notifications, evening reminders, and knowing whom to alert | Supabase, **Project Settings > API keys**, a **secret** key |
+| `GMAIL_USER` | The Gmail address that sends the alerts | A Gmail account made for this is best |
+| `GMAIL_APP_PASSWORD` | Lets the site send from it | Turn on 2-Step Verification for that Gmail account, then make a password at myaccount.google.com/apppasswords |
+
+Admins get an email when a student reports a question. The owner also gets one for each new error on the site; the same error is sent once a day at most. Students never get email, only notifications they turn on themselves under **Account**. On an iPhone, Cusp has to be on the home screen first.
+
+`vercel.json` runs the evening reminders once a day, between 6 and 7 pm in winter and 7 and 8 pm in summer, Cairo time.
+
+## 7. Backups
+
+Supabase's free plan keeps no backups you can download. In **Admin > Questions**, choose a subject and press **Download all of ...**: the file holds every question and can be imported again. Pictures stay in Supabase. Students' answers are not in the file; a paid Supabase plan backs those up every day.

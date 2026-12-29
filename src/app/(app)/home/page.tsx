@@ -3,19 +3,21 @@ import Link from 'next/link'
 import { PartyForms } from '@/components/PartyForms'
 import { type Party, PartyList } from '@/components/PartyList'
 import { Exams } from '@/components/Exams'
+import { QuickStart } from '@/components/QuickStart'
+import { WeakList } from '@/components/WeakList'
 import { Count } from '@/components/Count'
 import { Bar, Box, Fig, SheetBg } from '@/components/ui'
 import { addDays, dayName, hours, pct, plural, secs, share } from '@/lib/format'
-import { call, getStats, requireProfile } from '@/lib/supabase/server'
+import { call, getEvents, getStats, requireProfile } from '@/lib/supabase/server'
 
 export const metadata: Metadata = { title: 'Home' }
 export default async function Home() {
-  const [me, s, parties] = await Promise.all([requireProfile(), getStats(), call<Party[]>('my_parties')])
+  const [me, s, parties, events] = await Promise.all([requireProfile(), getStats(), call<Party[]>('my_parties'), getEvents()])
+  const soon = (events ?? []).filter((e) => e.kind !== 'exam' && e.day >= s.today && e.day <= addDays(s.today, 14) && (!e.subject_id || s.subjects.some((x) => x.id === e.subject_id)))
   const by = new Map(s.days.map((d) => [d.day, d.n]))
   const week = Array.from({ length: 7 }, (_, i) => addDays(s.today, i - 6))
   const left = Math.max(0, s.goal - s.solved_today)
   const open = s.sessions.find((x) => !x.finished_at)
-  const weak = s.topics.filter((t) => t.correct / t.graded < 0.7).slice(0, 4)
   return (
     <div className="stack lg">
       <section className="sheet today"><SheetBg live="calm" />
@@ -24,7 +26,7 @@ export default async function Home() {
           <p>{left ? `${plural(left, 'more question')} today ${s.streak ? 'keeps your streak alive' : 'starts a new streak'}.` : 'Today is counted. Anything more is a bonus.'}</p>
           <Bar value={share(s.solved_today, s.goal)} label={`${s.solved_today} of ${s.goal} solved today`} />
           <p className="small">{s.solved_today} of {s.goal} solved today</p>
-          <div style={{ marginTop: 8 }}>{open ? <Link className="big" href={`/session/${open.id}`}>Carry on, {open.answered} of {open.total}</Link> : <Link className="big" href="/practice">Start solving</Link>}</div>
+          <div className="row" style={{ marginTop: 8 }}>{open ? <Link className="big" href={`/session/${open.id}`}>Carry on, {open.answered} of {open.total}</Link> : <Link className="big" href="/practice">Start solving</Link>}{Boolean(s.due) && <QuickStart filter="due" count={Math.min(20, s.due!)}>Review {plural(Math.min(20, s.due!), 'old mistake')}</QuickStart>}</div>
         </div>
         <div className="stack">
           <div className="row"><span className="n">{s.streak ? <Count value={s.streak} /> : 0}</span><span className="best">{s.streak === 1 ? 'day in a row' : 'days in a row'}<br />best ever: {s.best_streak}</span></div>
@@ -32,7 +34,9 @@ export default async function Home() {
         </div>
       </section>
 
-      <Exams s={s} />
+      <Exams s={s} events={events} />
+
+      {soon.length > 0 && <section className="stack"><h2>Coming up</h2><Box className="qlist">{soon.map((e) => { const x = s.subjects.find((o) => o.id === e.subject_id); return <div className="event" key={e.id}><b>{dayName(e.day, { weekday: 'short', day: 'numeric', month: 'short' })}</b><span>{e.title}</span>{x && <Link className="soft" href={`/subjects/${x.id}`}>{x.name}</Link>}</div> })}</Box></section>}
 
       <div className="figures" style={{ margin: '14px 0' }}>
         <Fig n={s.solved.toLocaleString('en')} label="questions solved" note={`${s.solved_week} this week`} />
@@ -44,16 +48,11 @@ export default async function Home() {
       <section className="stack">
         <h2>Your subjects</h2>
         <Box>{s.subjects.map((x) => (
-          <div className="subj" key={x.id}><h3><Link href={`/practice?subject=${x.id}`}>{x.name}</Link></h3><Bar value={share(x.done, x.total)} label={`${x.done} of ${x.total} questions done`} /><span><b>{x.done}</b>/{x.total} done</span><span><b>{pct(x.correct, x.graded)}</b> right</span><span><b>{secs(x.avg_ms)}</b> each</span></div>
+          <div className="subj" key={x.id}><h3><Link href={`/subjects/${x.id}`}>{x.name}</Link></h3><Bar value={share(x.done, x.total)} label={`${x.done} of ${x.total} questions done`} /><span><b>{x.done}</b>/{x.total} done</span><span><b>{pct(x.correct, x.graded)}</b> right</span><span><b>{secs(x.avg_ms)}</b> each</span></div>
         ))}</Box>
       </section>
 
-      {weak.length > 0 && <section className="stack">
-        <h2>Worth another look</h2>
-        <Box><table><thead><tr><th>Topic</th><th className="n">Correct</th><th><span className="sr">Practise</span></th></tr></thead><tbody>
-          {weak.map((t) => <tr key={t.id}><td><b>{t.name}</b><br /><span className="soft small">{t.subject}</span></td><td className="n">{pct(t.correct, t.graded)}</td><td className="n"><Link className="btn sm" href={`/practice?subject=${t.subject_id}&topic=${t.id}`}>Practise</Link></td></tr>)}
-        </tbody></table></Box>
-      </section>}
+      <WeakList topics={s.topics} title="Worth another look" limit={4} below={0.7} own />
 
       <section className="stack">
         <div className="row"><h2>Your study parties</h2>{parties.length > 0 && <Link className="link push" href="/parties">Join or start another</Link>}</div>

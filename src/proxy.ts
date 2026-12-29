@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { SUPABASE_KEY, SUPABASE_URL, configured } from './lib/supabase/env'
 
-const OPEN = ['/login', '/auth/callback', '/auth/signout']
+const OPEN = ['/login', '/auth/callback', '/auth/signout', '/api/cron/reminders']
 
 /** Keeps the sign-in fresh and sends signed-out visitors to the login page. The database enforces every permission itself. */
 export async function proxy(req: NextRequest) {
@@ -23,6 +23,7 @@ export async function proxy(req: NextRequest) {
   }
   const path = req.nextUrl.pathname
   if (!signedIn && !OPEN.includes(path)) {
+    if (path.startsWith('/api/')) return NextResponse.json({ error: 'You need to sign in' }, { status: 401 })
     const to = req.nextUrl.clone()
     to.pathname = '/login'
     to.search = `?next=${encodeURIComponent(path)}`
@@ -32,4 +33,4 @@ export async function proxy(req: NextRequest) {
   }
   return res
 }
-export const config = { matcher: ['/((?!$|privacy$|terms$|_next/|art/|fonts/|.*\\.(?:ico|svg|png|webp|woff2|txt)$).*)'] }
+export const config = { matcher: ['/((?!$|privacy$|terms$|_next/|art/|fonts/|.*\\.(?:ico|svg|png|webp|woff2|txt|js|html|webmanifest)$).*)'] }

@@ -1,7 +1,8 @@
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { createClient } from '@supabase/supabase-js'
-import { ANON, URL_, addUser, signIn, sql } from './local.mjs'
+import { readFileSync } from 'node:fs'
+import { ANON, SERVICE, URL_, addUser, signIn, sql } from './local.mjs'
 
 const tag = Date.now().toString(36)
 const E = { owner: `owner-${tag}@example.com`, s1: `one-${tag}@dent.asu.edu.eg`, s2: `two-${tag}@dent.asu.edu.eg`, late: `late-${tag}@example.com` }
@@ -139,4 +140,88 @@ test('parties show statistics to members only', async () => {
 test('admins can upload pictures', async () => {
   await ok(owner.storage.from('question-images').upload(`${tag}.png`, new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' })))
   await fails(owner.storage.from('question-images').upload(`${tag}.svg`, new Blob(['<svg/>'], { type: 'image/svg+xml' })))
+})
+
+const service = createClient(URL_, SERVICE, { auth: { persistSession: false } })
+const uid = (email) => sql(`select id from public.profiles where email = '${email}'`)
+const written = (stem, subj = subject) => ok(owner.rpc('save_question', { p: { type: 'enumerate', status: 'published', subject_id: subj, stem, model_answer: 'a\nb\nc\nd\ne' } }))
+const fresh = async (k) => { addUser(`${k}-${tag}@dent.asu.edu.eg`, k); return signIn(`${k}-${tag}@dent.asu.edu.eg`) }
+
+test('students mark written answers by key points, and part marks count', async () => {
+  const c = await fresh('marker'), sub = (await ok(owner.from('subjects').insert({ name: `Marks ${tag}` }).select().single())).id
+  const go = (mode) => ok(c.rpc('start_session', { p_subject: sub, p_topics: [], p_mode: mode, p_count: 10, p_filter: 'all', p_minutes: 10 })), q = await written('five', sub)
+  const mark = (s, m, t = 5) => c.rpc('mark_answer', { p_session: s, p_question: q, p_marks: m, p_total: t })
+  const s = await go('study'); await fails(mark(s, [0]), /Answer the question first/); assert.equal((await ok(answer(c, s, q, null, 'mine'))).reveal.marks, null)
+  const r = (await ok(mark(s, [3, 0, 0, 9, -1]))).reveal; assert.deepEqual([r.marks, r.score, r.is_correct], [[0, 3], 0.4, false])
+  assert.equal(await ok(c.rpc('count_pool', { p_subject: sub, p_topics: [], p_filter: 'wrong' })), 1)
+  assert.equal((await ok(mark(s, [0, 1, 2]))).reveal.is_correct, true); await fails(mark(s, [0], 0), /key points/); await fails(s1.rpc('mark_answer', { p_session: s, p_question: q, p_marks: [], p_total: 5 }), /not found/)
+  let st = await ok(c.rpc('my_stats')); assert.deepEqual([st.correct, st.graded, st.sessions[0].correct, st.sessions[0].mcqs], [0.6, 1, 0.6, 1])
+  const e = await go('exam'); await ok(answer(c, e, q, null, 'x')); await fails(mark(e, [0]), /Hand the exam in/); await ok(c.rpc('finish_session', { p_session: e })); await ok(mark(e, [0, 1, 2, 3, 4]))
+  st = await ok(c.rpc('my_stats')); assert.deepEqual([st.correct, st.graded], [1.6, 2])
+  assert.equal(await ok(c.rpc('count_pool', { p_subject: sub, p_topics: [], p_filter: 'all', p_kind: 'mcq' })), 0); assert.equal(await ok(c.rpc('count_pool', { p_subject: sub, p_topics: [], p_filter: 'all', p_kind: 'written' })), 1)
+})
+test('mistakes come back after 1, 3 and 7 days, then leave', async () => {
+  const c = await fresh('review'), id = uid(`review-${tag}@dent.asu.edu.eg`), q = await ok(owner.rpc('save_question', { p: mcq('comes back') }))
+  const put = (right, ago) => sql(`with s as (insert into public.sessions (user_id, mode) values ('${id}', 'study') returning id), x as (insert into public.session_questions select id, '${q}', 1 from s returning session_id) select 1`) &&
+    sql(`insert into public.attempts (session_id, question_id, user_id, is_correct, time_ms, day, created_at) select sq.session_id, '${q}', '${id}', ${right}, 1, (now() at time zone 'Africa/Cairo')::date - ${ago}, now() - interval '${ago} days' from public.session_questions sq join public.sessions s on s.id = sq.session_id where s.user_id = '${id}' and not exists (select 1 from public.attempts a where a.session_id = sq.session_id)`)
+  const due = () => ok(c.rpc('count_pool', { p_subject: null, p_topics: [], p_filter: 'due' })), shift = (n) => sql(`update public.attempts set day = day - ${n} where user_id = '${id}'`)
+  put(false, 0); assert.equal(await due(), 0); put(true, 0); shift(1); assert.equal(await due(), 1, 'right again the same day is not a review')
+  put(true, 0); assert.equal(await due(), 0); shift(2); assert.equal(await due(), 0); shift(1); assert.equal(await due(), 1)
+  put(true, 0); shift(6); assert.equal(await due(), 0); shift(1); assert.equal(await due(), 1); put(true, 0); shift(30); assert.equal(await due(), 0)
+  put(false, 0); shift(1); assert.equal((await ok(c.rpc('practice_info'))).due, 1); assert.equal((await ok(c.rpc('my_stats'))).due, 1)
+})
+test('a session is spread over the chosen topics', async () => {
+  const sub = (await ok(owner.from('subjects').insert({ name: `Spread ${tag}` }).select().single())).id
+  await ok(owner.rpc('import_questions', { p_subject: sub, p_status: 'published', p_rows: [...Array(20)].map((_, i) => ({ ...mcq(i), topic: i < 17 ? 'Lec. 1 Big' : 'Lec. 2 Small' })) }))
+  const s = await ok(s1.rpc('get_session', { p_session: await ok(s1.rpc('start_session', { p_subject: sub, p_topics: [], p_mode: 'study', p_count: 6, p_filter: 'all' })) }))
+  assert.equal(s.questions.filter((q) => q.topic === 'Lec. 2 Small').length, 3)
+  const t = await ok(s1.rpc('subject_topics', { p_subject: sub })); assert.deepEqual(t.map((x) => [x.name, x.total, x.done]), [['Lec. 1 Big', 17, 0], ['Lec. 2 Small', 3, 0]])
+})
+test('party messages: members only, limited, deletable, one alert until read', async () => {
+  const p = await ok(s1.rpc('create_party', { p_name: 'Chatty' })), code = (await ok(s1.rpc('party_board', { p_party: p }))).code
+  const say = (c, t) => c.rpc('party_say', { p_party: p, p_body: t }), read = (c) => c.rpc('party_chat', { p_party: p }), who = async (id) => (await ok(service.rpc('server_message_audience', { p_message: id }))).users
+  await fails(say(s2, 'hi'), /not in this party/); await fails(read(s2), /not in this party/); await fails(s1.from('party_messages').select())
+  await ok(s2.rpc('join_party', { p_code: code })); await fails(say(s1, '  '), /Write a message/)
+  const a = await ok(say(s1, ' first ')), b = await ok(say(s1, 'second')); assert.deepEqual(await who(a), [uid(E.s2)]); assert.deepEqual(await who(b), [])
+  assert.equal((await ok(s2.rpc('my_parties'))).find((x) => x.id === p).unread, 2)
+  const l = await ok(read(s2)); assert.deepEqual(l.map((m) => [m.body, m.me]), [['first', false], ['second', false]]); assert.equal((await ok(s2.rpc('my_parties'))).find((x) => x.id === p).unread, 0)
+  const d = await ok(say(s1, 'third')); assert.deepEqual(await who(d), [uid(E.s2)])
+  const m = await ok(say(s2, 'mine')); await fails(s2.rpc('party_unsay', { p_message: a }), /your own/); await ok(s1.rpc('party_unsay', { p_message: m })); assert.equal((await ok(read(s1))).length, 3); await fails(s2.rpc('party_unsay', { p_message: m }), /your own/)
+  for (let i = 0; i < 14; i++) await ok(say(s2, `x${i}`)); await fails(say(s2, 'too many'), /too fast/)
+  await ok(s2.rpc('leave_party', { p_party: p })); await fails(read(s2), /not in this party/)
+})
+test('errors reach only the owner, once each', async () => {
+  const say = (m, at = '/x') => s1.rpc('log_error', { p_message: m, p_detail: 'stack', p_path: at }), m = `boom ${tag}`
+  sql('update public.errors set told_at = null'); assert.equal(await ok(say(m)), true); assert.equal(await ok(say(m)), false)
+  assert.deepEqual(await ok(s1.from('errors').select()), []); const o = (await ok(owner.rpc('admin_overview'))).errors.find((e) => e.message === m); assert.equal(o.count, 2)
+  await ok(owner.from('errors').update({ fixed: true }).eq('fingerprint', o.id)); assert.equal(await ok(say(m)), true, 'back after a fix')
+  for (let i = 0; i < 45; i++) await ok(say(m)); assert.ok((await ok(owner.rpc('admin_overview'))).errors.find((e) => e.message === m).count < 45)
+})
+test('server functions refuse everyone but the server', async () => {
+  for (const [f, a] of [['server_staff', { p_owners_only: true }], ['server_devices', { p_users: [] }], ['server_push_keys', {}], ['server_reminders', {}], ['server_lecture_fans', {}], ['server_drop_devices', { p_endpoints: [] }], ['server_message_audience', { p_message: 1 }], ['server_log_error', { p_message: 'x', p_detail: '', p_path: '' }]])
+    for (const c of [s1, owner, createClient(URL_, ANON)]) await fails(c.rpc(f, a), /permission denied/)
+  for (const t of ['devices', 'server_state', 'error_senders']) await fails(owner.from(t).select())
+  assert.ok((await ok(service.rpc('server_staff', { p_owners_only: true }))).some((x) => x.email === E.owner))
+})
+test('devices, reminders and preferences', async () => {
+  const c = await fresh('phone'), id = uid(`phone-${tag}@dent.asu.edu.eg`), e = `https://fcm.googleapis.com/fcm/send/${tag}`, add = (x) => c.rpc('add_device', { p_endpoint: x, p_p256dh: 'k', p_auth: 'a' })
+  for (const bad of ['http://fcm.googleapis.com/x', 'https://evil.com/googleapis.com/', 'https://fcm.googleapis.com.evil.com/', 'https://127.0.0.1/']) await fails(add(bad))
+  await ok(add(e)); assert.equal((await ok(service.rpc('server_devices', { p_users: [id] }))).length, 1)
+  assert.ok((await ok(service.rpc('server_lecture_fans'))).includes(id)); await ok(c.from('profiles').update({ tell_lectures: false }).eq('id', id)); assert.ok(!(await ok(service.rpc('server_lecture_fans'))).includes(id))
+  const s = await start(c, 'study', 5), q = (await ok(c.rpc('get_session', { p_session: s }))).questions.find((x) => x.options.length); await ok(answer(c, s, q.id, q.options[0].id))
+  sql(`delete from public.server_state where key = 'reminders'`)
+  const day = sql(`select (now() at time zone 'Africa/Cairo')::date`), at = (h) => ok(service.rpc('server_reminders', { p_now: `${day}T${h}:00:00 Africa/Cairo` }))
+  assert.deepEqual(await at(12), []); const r = (await at(18)).find((x) => x.user === id); assert.deepEqual([r.left, r.open.id, r.open.answered, r.open.total], [9, s, 1, 5]); assert.deepEqual(await at(19), [], 'once a day')
+  await ok(s1.rpc('remove_device', { p_endpoint: e })); assert.equal((await ok(service.rpc('server_devices', { p_users: [id] }))).length, 1); await ok(c.rpc('remove_device', { p_endpoint: e })); assert.equal((await ok(service.rpc('server_devices', { p_users: [id] }))).length, 0)
+})
+test('dates and overviews: students read, admins write', async () => {
+  const e = await ok(owner.from('events').insert({ subject_id: subject, kind: 'exam', title: 'Final', day: '2030-01-01' }).select().single())
+  assert.equal((await ok(s1.from('events').select().eq('id', e.id))).length, 1); await fails(s1.from('events').insert({ title: 'x', day: '2030-01-01' })); await ok(s1.from('events').delete().eq('id', e.id)); assert.equal((await ok(owner.from('events').select().eq('id', e.id))).length, 1)
+  await ok(owner.from('subjects').update({ overview: 'About' }).eq('id', subject)); assert.equal((await ok(s1.from('subjects').select('overview').eq('id', subject).single())).overview, 'About')
+})
+test('deleting your own account removes it and hands the party over', async () => {
+  const c = await fresh('leaver'), id = uid(`leaver-${tag}@dent.asu.edu.eg`), p = await ok(c.rpc('create_party', { p_name: 'Heirloom' }))
+  await ok(s2.rpc('join_party', { p_code: (await ok(c.rpc('party_board', { p_party: p }))).code })); await ok(c.rpc('party_say', { p_party: p, p_body: 'bye' })); const s = await start(c, 'study', 2); assert.ok(s)
+  await fails(owner.rpc('delete_me'), /owner cannot/); await ok(c.rpc('delete_me')); assert.equal(sql(`select (select count(*) from auth.users where id = '${id}') + (select count(*) from public.sessions where user_id = '${id}') + (select count(*) from public.party_messages where user_id = '${id}')`), '0')
+  assert.equal((await ok(s2.rpc('party_board', { p_party: p }))).mine, true); await fails(c.rpc('my_stats'), /sign in/); await ok(s2.rpc('leave_party', { p_party: p }))
 })

@@ -13,6 +13,10 @@ Next.js 16, Supabase (accounts, database, pictures). To put it online, follow [S
 | `src/app/page.tsx` | Front page |
 | `src/app/(app)/` | Pages for signed-in people, with `admin/` inside |
 | `src/lib/import.ts` | The bulk import formats |
+| `src/lib/lectures.ts` | Reads the lecture number out of topic names like "Lec. 4 Anticholinergics: Atropine" |
+| `src/lib/points.ts` | Splits a model answer into the key points students tick |
+| `src/lib/notify.ts` | Notifications and alert emails |
+| `src/app/api/` | The few things the server does itself: reports, messages, errors, reminders |
 
 ## Working on it
 
