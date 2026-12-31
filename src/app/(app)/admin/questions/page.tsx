@@ -1,3 +1,4 @@
+import { SubjectOptions } from '@/components/SubjectOptions'
 import { splitStem } from '@/lib/points'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -35,7 +36,7 @@ export default async function Questions({ searchParams }: { searchParams: Promis
       <div className="row"><h1>Questions</h1><Link className="btn hot push" href={`/admin/questions/new${f.subject ? `?subject=${encodeURIComponent(f.subject)}` : ''}`}>New question</Link></div>
       <form className="row" style={{ alignItems: 'end' }}>
         <label className="lbl" style={{ flex: '2 1 220px' }}>Search<input className="field" type="search" name="q" defaultValue={f.q} /></label>
-        <label className="lbl" style={{ flex: '1 1 170px' }}>Subject<select className="field" name="subject" defaultValue={f.subject}><option value="">All</option>{subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <label className="lbl" style={{ flex: '1 1 170px' }}>Subject<select className="field" name="subject" defaultValue={f.subject}><option value="">All</option><SubjectOptions subjects={subjects} /></select></label>
         {topics.length > 0 && <label className="lbl" style={{ flex: '1 1 170px' }}>Lecture or topic<select className="field" name="topic" defaultValue={f.topic}><option value="">All</option><TopicOptions topics={topics} whole /></select></label>}
         <label className="lbl" style={{ flex: '1 1 140px' }}>Type<select className="field" name="type" defaultValue={f.type}><option value="">All</option>{Object.entries(TYPES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
         <label className="lbl" style={{ flex: '1 1 140px' }}>Status<select className="field" name="status" defaultValue={f.status}><option value="">In use</option><option value="published">Published</option><option value="draft">Drafts</option><option value="archived">Archived</option></select></label>

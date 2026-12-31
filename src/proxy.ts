@@ -6,6 +6,7 @@ const OPEN = ['/login', '/auth/callback', '/auth/signout', '/api/cron/reminders'
 
 /** Keeps the sign-in fresh and sends signed-out visitors to the login page. The database enforces every permission itself. */
 export async function proxy(req: NextRequest) {
+  req.headers.set('x-path', req.nextUrl.pathname) // for pages that send you away and back
   let res = NextResponse.next({ request: req })
   let signedIn = false
   if (configured) {

@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation'
 import { type FormEvent, useState } from 'react'
 import { browser } from '@/lib/supabase/client'
 import { dayName } from '@/lib/format'
+import { YEARS } from '@/lib/year'
 import { byLecture, byTitle } from '@/lib/lectures'
 import type { Event, Subject, Topic } from '@/lib/types'
 import { useView } from '@/lib/useView'
@@ -61,6 +62,9 @@ function Add({ label, onAdd }: { label: string; onAdd: (name: string) => Promise
   return <form className="row" onSubmit={async (e: FormEvent) => { e.preventDefault(); if (v.trim() && await onAdd(v.trim())) setV('') }}><input className="field" style={{ flex: '1 1 180px', width: 'auto' }} aria-label={label} placeholder={label} maxLength={label === 'New topic' ? 120 : 80} value={v} onChange={(e) => setV(e.target.value)} /><button className="btn sm">Add</button></form>
 }
 type Run = (p: Result) => Promise<boolean>
+function YearOf({ s, run }: { s: Subject; run: Run }) {
+  return <label className="lbl">Year<small>Only students in this year see it.</small><select className="field" value={s.year ?? ''} onChange={(e) => void run(browser().then((db) => db.from('subjects').update({ year: Number(e.target.value) || null }).eq('id', s.id)))}><option value="">Every year</option>{YEARS.map((y) => <option key={y} value={y}>Year {y}</option>)}</select></label>
+}
 function Overview({ s, run }: { s: Subject; run: Run }) {
   const [v, setV] = useState(s.overview ?? '')
   return <label className="lbl">Overview<small>What the course covers. Students see it on the course page.</small><textarea className="field" rows={3} maxLength={4000} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v.trim() !== (s.overview ?? '')) void run(browser().then((db) => db.from('subjects').update({ overview: v.trim() }).eq('id', s.id))) }} /></label>
@@ -94,17 +98,21 @@ function Topics({ s, run }: { s: Subject; run: Run }) {
 }
 export function SubjectList({ subjects, events }: { subjects: Subject[]; events: Event[] | null }) {
   const { run, err } = useRun()
+  const years = subjects.some((s) => s.year !== undefined) // false until migration 0006 has run
+  const [show, setShow] = useState<number | null>(null), list = show === null ? subjects : subjects.filter((s) => (s.year ?? 0) === show)
   return <div className="stack lg">
+    {years && <div className="chips" role="radiogroup" aria-label="Year">{[[null, 'All'], ...YEARS.filter((y) => subjects.some((s) => s.year === y)).map((y) => [y, `Year ${y}`]), ...(subjects.some((s) => !s.year) ? [[0, 'Every year']] : [])].map(([v, t]) => <label className="chip" key={String(v)}><input type="radio" name="year" checked={show === v} onChange={() => setShow(v as number | null)} />{t}</label>)}</div>}
     <div className="row"><p>Click a name to change it. Changes save when you leave the box.</p><span className="push"><ViewSwitch /></span></div>
     {err && <p className="err" role="alert">{err}</p>}
-    <div className="grid2">{subjects.map((s) => <Box className="stack" key={s.id}>
+    <div className="grid2">{list.map((s) => <Box className="stack" key={s.id}>
       <div className="row"><Item key={s.name} table="subjects" item={s} run={run} /><button type="button" className="btn sm" onClick={() => run(browser().then((db) => db.from('subjects').update({ visible: !s.visible }).eq('id', s.id)))}>{s.visible ? 'Hide' : 'Show'}</button><Sure label={`delete ${s.name}`} onYes={() => run(browser().then((db) => db.from('subjects').delete().eq('id', s.id)))}>Delete</Sure></div>
       {!s.visible && <p><span className="tag gold">Hidden from students</span></p>}
+      {years && <YearOf s={s} run={run} />}
       {events && <><Overview key={s.overview} s={s} run={run} /><Dates subject={s.id} events={events} run={run} /></>}
       <Topics s={s} run={run} />
     </Box>)}
       {events && <Box className="stack"><h2>Dates for everyone</h2><p className="soft">Holidays, registration and anything else that isn’t one course.</p><Dates subject={null} events={events} run={run} /></Box>}
     </div>
-    <Box className="stack"><h2>New subject</h2><Add label="Subject name" onAdd={(name) => run(browser().then((db) => db.from('subjects').insert({ name, position: Math.max(0, ...subjects.map((s) => s.position)) + 1 })))} /></Box>
+    <Box className="stack"><h2>New subject{show ? ` in year ${show}` : ''}</h2><Add label="Subject name" onAdd={(name) => run(browser().then((db) => db.from('subjects').insert({ name, position: Math.max(0, ...subjects.map((s) => s.position)) + 1, ...(years && show && { year: show }) })))} /></Box>
   </div>
 }

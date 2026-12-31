@@ -216,3 +216,6 @@ summary { cursor: pointer; min-height: 44px; padding: 9px 0; } .fold { border-to
 .spot.none { left: 50%; top: 50%; width: 0; height: 0; outline: 0; }
 .tourcard { position: absolute; inset: 0 auto auto 0; width: min(400px, calc(100% - 24px)); padding: 22px 24px 18px; background: var(--paper); border-radius: 4px 10px 5px 12px; box-shadow: 5px 6px 0 var(--gold); transition: transform 0.45s var(--out); }
 .pips { display: flex; gap: 6px; } .pips i { width: 8px; height: 8px; border-radius: 4px; background: var(--line); transition: width 0.3s var(--out); } .pips .on { width: 22px; background: var(--blue); }
+
+/* ---------- choosing a class ---------- */
+.gate .card.wide { max-width: 620px; } .classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); } .classes .chip { padding-inline: 14px; } .classnote { min-height: 3em; }

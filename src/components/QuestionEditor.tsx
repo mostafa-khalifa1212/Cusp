@@ -1,4 +1,5 @@
 'use client'
+import { SubjectOptions } from '@/components/SubjectOptions'
 import { useRouter } from 'next/navigation'
 import { type ClipboardEvent, useEffect, useRef, useState } from 'react'
 import { plural } from '@/lib/format'
@@ -103,7 +104,7 @@ export function QuestionEditor({ subjects, q, start, around }: { subjects: Subje
       <div className="editor">
         <Box className="stack lg">
           <div className="grid2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))' }}>
-            <label className="lbl">Subject<select className="field" value={f.subject_id} onChange={(e) => { set({ subject_id: e.target.value, topic_id: null }); setTopic(null) }}>{subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+            <label className="lbl">Subject<select className="field" value={f.subject_id} onChange={(e) => { set({ subject_id: e.target.value, topic_id: null }); setTopic(null) }}><SubjectOptions subjects={subjects} /></select></label>
             <div className="stack" style={{ gap: 8 }}><label className="lbl">Topic<select className="field" value={topic !== null ? '+' : f.topic_id ?? ''} onChange={(e) => { if (e.target.value === '+') setTopic(''); else { setTopic(null); set({ topic_id: e.target.value || null }) } }}><option value="">None</option><TopicOptions topics={topics} /><option value="+">New topic…</option></select></label>
               {topic !== null && <input className="field" aria-label="New topic name" autoFocus maxLength={120} value={topic} onChange={(e) => { dirty.current = true; setTopic(e.target.value) }} />}</div>
           </div>

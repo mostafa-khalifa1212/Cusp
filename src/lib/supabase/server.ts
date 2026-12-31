@@ -1,9 +1,10 @@
 import 'server-only'
 import { cache } from 'react'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { createServerClient } from '@supabase/ssr'
 import type { Blocked, Event, Profile, Stats, Subject } from '../types'
+import { YEARS, classIn, inYear, studyYear } from '../year'
 import { SUPABASE_KEY, SUPABASE_URL, configured } from './env'
 
 export const server = cache(async () => {
@@ -40,6 +41,12 @@ export async function requireProfile() {
   if (!p.active) redirect('/login?error=not-allowed')
   return p
 }
+/** Sends someone without a class to choose one first, then back to where they were going. */
+export async function requireClass() {
+  const p = await requireProfile()
+  if (p.class_of === null) redirect(`/welcome?next=${encodeURIComponent((await headers()).get('x-path') ?? '/home')}`)
+  return p
+}
 export async function requireAdmin() {
   const p = await requireProfile()
   if (p.role === 'student') notFound()
@@ -67,4 +74,14 @@ export async function getSubjects(): Promise<Subject[]> {
   const { data, error } = await (await server()).from('subjects').select('*,topics(*)').order('position').order('name').order('position', { referencedTable: 'topics' })
   if (error) throw new Error(error.message)
   return data as Subject[]
+}
+/** The subjects of this person's year, for the pages students use. */
+export async function getMySubjects() {
+  const [me, all] = await Promise.all([requireProfile(), getSubjects()])
+  return all.filter((s) => s.visible && inYear(s.year, studyYear(me.class_of)))
+}
+/** The five classes studying now, each with the subjects it sees. */
+export async function getClasses() {
+  const { data } = await (await server()).from('subjects').select('name,year,visible').order('position').order('name')
+  return YEARS.map((year) => ({ year, classOf: classIn(year), subjects: (data ?? []).filter((s) => s.visible && s.year && s.year === year).map((s) => s.name as string) }))
 }

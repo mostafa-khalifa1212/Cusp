@@ -2,7 +2,7 @@
 export const SITE = {
   name: 'Cusp',
   university: 'Ain Shams',
-  audience: 'second-year dentistry at Ain Shams',
+  audience: 'dentistry students at Ain Shams',
   domain: 'dent.asu.edu.eg',
   /** Turn on once the faculty's IT has approved Microsoft sign-in. Until then the login page recommends Google. */
   microsoftReady: false,

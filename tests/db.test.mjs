@@ -2,6 +2,7 @@ import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync } from 'node:fs'
+import { classIn, studyYear } from '../src/lib/year.ts'
 import { ANON, SERVICE, URL_, addUser, signIn, sql } from './local.mjs'
 
 const tag = Date.now().toString(36)
@@ -246,6 +247,20 @@ test('only the owner sees every party and its members', async () => {
   await fails(s1.rpc('owner_parties'), /Owners only/); const a = await fresh('padmin'); await ok(owner.from('access_list').insert({ email: `padmin-${tag}@dent.asu.edu.eg`, role: 'admin' })); await fails(a.rpc('owner_parties'), /Owners only/)
   const all = await ok(owner.rpc('owner_parties')), x = all.find((y) => y.id === p); assert.deepEqual(x.members.map((m) => m.name), ['Student One', 'Student Two']); assert.equal(x.owner, x.members[0].id); assert.equal(x.messages, 1); assert.doesNotMatch(JSON.stringify(all), /secret words/)
   await ok(s2.rpc('leave_party', { p_party: p })); await ok(s1.rpc('leave_party', { p_party: p })); assert.equal((await ok(owner.rpc('owner_parties'))).some((y) => y.id === p), false)
+})
+test('each class sees the subjects of its year, and moves up in September', async () => {
+  const y = (c, d) => Number(sql(`select private.study_year(${c}, '${d}')`)); assert.deepEqual([y(2030, '2026-12-31'), y(2031, '2026-12-31'), y(2030, '2027-08-31'), y(2030, '2027-09-01'), y(2031, '2027-09-01'), y(2032, '2027-09-01')], [2, 1, 2, 3, 2, 1])
+  for (const [c, d] of [[2030, '2026-12-31'], [2031, '2027-08-31'], [2031, '2027-09-01'], [2030, '2031-01-01']]) assert.equal(studyYear(c, d) ?? 'out', y(c, d) > 5 ? 'out' : y(c, d)); assert.equal(classIn(2, '2026-12-31'), 2030)
+  const c = await fresh('fresher'), id = uid(`fresher-${tag}@dent.asu.edu.eg`), now = Number(sql(`select private.study_year(0, (now() at time zone 'Africa/Cairo')::date)`)), be = (year) => ok(c.from('profiles').update({ class_of: now - year }).eq('id', id))
+  const one = (await ok(owner.from('subjects').insert({ name: `First ${tag}`, year: 1 }).select().single())).id, two = (await ok(owner.from('subjects').insert({ name: `Second ${tag}`, year: 2 }).select().single())).id
+  for (const s of [one, two]) await ok(owner.rpc('save_question', { p: { ...mcq(1), subject_id: s } }))
+  const sees = async () => { const n = (await ok(c.rpc('my_stats'))).subjects.map((s) => s.id); return [n.includes(one), n.includes(two), n.includes(subject)] }, pool = (s) => ok(c.rpc('count_pool', { p_subject: s, p_topics: [], p_filter: 'all' }))
+  assert.deepEqual(await sees(), [true, true, true], 'no class yet: everything'); const all = await pool(null)
+  await be(1); assert.deepEqual(await sees(), [true, false, true]); const y1 = await pool(null); await be(2); assert.deepEqual(await sees(), [false, true, true]); const y2 = await pool(null)
+  assert.ok(y1 < all && y2 < all); assert.equal(await pool(one), 1, 'a subject chosen by name still opens'); await be(6); assert.deepEqual(await sees(), [true, true, true], 'graduated: everything')
+  await fails(c.from('profiles').update({ class_of: 1999 }).eq('id', id)); await ok(c.from('profiles').update({ class_of: 2031 }).eq('id', uid(E.s1))); assert.equal(sql(`select class_of is null from public.profiles where email = '${E.s1}'`), 't', 'not someone else'); await fails(c.from('subjects').update({ year: 3 }).eq('id', one).select().single())
+  await be(1); await ok(c.rpc('add_device', { p_endpoint: `https://fcm.googleapis.com/fcm/send/c${tag}`, p_p256dh: 'k'.repeat(87), p_auth: 'a'.repeat(22) }))
+  const fans = async (p_year) => (await ok(service.rpc('server_lecture_fans', p_year ? { p_year } : {}))).includes(id); assert.deepEqual([await fans(), await fans(1), await fans(2)], [true, true, false])
 })
 test('an import can be drafted, archived, published and deleted as one', async () => {
   const rows = [{ type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 1', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }, { type: 'enumerate', topic: 'Lec. 9 Batch: A', stem: 'Batch 2', model_answer: 'x' }, { type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 3', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }]

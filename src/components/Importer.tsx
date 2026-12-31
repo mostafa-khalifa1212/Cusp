@@ -1,4 +1,5 @@
 'use client'
+import { SubjectOptions } from '@/components/SubjectOptions'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { plural } from '@/lib/format'
@@ -33,7 +34,7 @@ export function Importer({ subjects }: { subjects: Subject[] }) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<[boolean, string] | null>(null)
   const [pics, setPics] = useState<File[]>([])
-  const [news, setNews] = useState<{ title: string; text: string; url: string } | null>(null)
+  const [news, setNews] = useState<{ title: string; text: string; url: string; year?: number | null } | null>(null)
   const read = useMemo(() => (src.trim() ? parse(src) : []), [src])
   const rows = useMemo(() => read.map((r) => { const gone = r.q.images?.find((i) => !STORED.test(i) && !pics.some((p) => base(p.name) === base(i))); return gone && !r.error ? { ...r, error: `Add the picture ${gone} below` } : r }), [read, pics])
   const wantsPics = read.some((r) => r.q.images?.some((i) => !STORED.test(i)))
@@ -53,14 +54,14 @@ export function Importer({ subjects }: { subjects: Subject[] }) {
     if (status === 'published') {
       const lectures = byLecture([...new Set(good.map((r) => r.q.topic ?? ''))].filter(Boolean).map((name) => ({ id: name, name }))).filter((l) => l.key)
       const s = subjects.find((x) => x.id === subject)!
-      setNews({ title: `New in ${s.name}${lectures.length ? `: ${lectures.map((l) => l.label).join(', ')}` : ''}`.slice(0, 80), text: `${plural(data, 'question')} ready${lectures.length === 1 && lectures[0].titles.length ? ` on ${lectures[0].titles.join(', ')}` : ''}`.slice(0, 200), url: `/subjects/${s.id}` })
+      setNews({ title: `New in ${s.name}${lectures.length ? `: ${lectures.map((l) => l.label).join(', ')}` : ''}`.slice(0, 80), text: `${plural(data, 'question')} ready${lectures.length === 1 && lectures[0].titles.length ? ` on ${lectures[0].titles.join(', ')}` : ''}`.slice(0, 200), url: `/subjects/${s.id}`, year: s.year })
     }
     setSrc(''); setPics([]); setMsg([true, `${plural(data, 'question')} ${status === 'draft' ? 'saved as drafts' : 'published'}.${bad.length ? ` ${bad.length} with problems were left out.` : ''}`]); router.refresh()
   }
   return (
     <div className="editor">
       <Box className="stack lg">
-        <label className="lbl">Subject<select className="field" value={subject} onChange={(e) => setSubject(e.target.value)}><option value="">Choose a subject</option>{subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <label className="lbl">Subject<select className="field" value={subject} onChange={(e) => setSubject(e.target.value)}><option value="">Choose a subject</option><SubjectOptions subjects={subjects} /></select></label>
         <label className="lbl">Questions<small>Paste text or cells from Excel, or open a .txt or .csv file.</small><textarea className="field mono" rows={16} spellCheck={false} value={src} onChange={(e) => { setSrc(e.target.value); setMsg(null) }} placeholder={SAMPLE} /></label>
         <div className="row"><label className="btn sm" style={{ position: 'relative', overflow: 'hidden' }}>Open a file<input type="file" accept=".txt,.csv,.tsv,.md,text/plain,text/csv" style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} onChange={async (e) => { const x = e.target.files?.[0]; e.target.value = ''; if (x) { setSrc(await x.text()); setMsg(null) } }} /></label>{(wantsPics || pics.length > 0) && <label className="btn sm" style={{ position: 'relative', overflow: 'hidden' }}>{pics.length ? `${plural(pics.length, 'picture')} added` : 'Add the pictures'}<input type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif" style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} onChange={(e) => { setPics([...pics, ...(e.target.files ?? [])]); e.target.value = '' }} /></label>}</div>
         {rows.length > 0 && <p aria-live="polite"><b className="okmsg">{plural(good.length, 'question')} ready</b>{bad.length > 0 && <>, <b className="err">{bad.length} with problems</b></>}</p>}

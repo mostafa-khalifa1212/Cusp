@@ -11,6 +11,7 @@ export default function Privacy() {
       <p>You sign in with Google or Microsoft. They send us your name, your email address, an account number and, if you have one, a link to your profile picture. We never see your password, and we cannot read your email, files, contacts or calendar.</p>
       <h2>What we save while you use {SITE.name}</h2>
       <ul>
+        <li>The class you choose</li>
         <li>Your answers, whether they were right, and how long each one took</li>
         <li>Your practice sessions, the questions you flag, and the mistakes you report</li>
         <li>The study parties you create or join, and the messages you write in them</li>
@@ -24,7 +25,7 @@ export default function Privacy() {
       <h2>Who can see it</h2>
       <ul>
         <li><b>Other students</b> see your name and practice statistics only if you are in the same party. Everyone in a party can read its messages.</li>
-        <li><b>The admins of {SITE.name}</b> can see your name, email, practice statistics and when you were last online. The owner of the site can also see which parties exist and who is in them. The site has no page where they can read party messages. The person who runs the database could, and would only do so if a message was reported to us or the law requires it.</li>
+        <li><b>The admins of {SITE.name}</b> can see your name, email, class, practice statistics and when you were last online. The owner of the site can also see which parties exist and who is in them. The site has no page where they can read party messages. The person who runs the database could, and would only do so if a message was reported to us or the law requires it.</li>
         <li><b>The companies that run our systems</b> process it for us: Supabase stores the accounts and the database, and Vercel delivers the website. Google sends our admins their alert emails, which can include the text of a mistake you report. If you turn notifications on, your browser’s maker (Google, Apple, Mozilla or Microsoft) delivers them. Their computers may be outside Egypt.</li>
       </ul>
       <p>We share it with nobody else, unless the law requires it.</p>

@@ -5,7 +5,7 @@ import { QuickStart } from './QuickStart'
 /** `at` is the part of the page to light up. A step whose part is not on this page is left out; without `at` the card stands in the middle. */
 type Step = { at?: string; title: string; body: string }
 const nav = (page: string) => `.hdr nav a[href="${page}"]`
-const HOME = (name: string, goal: number): Step[] => [
+const HOME = (name: string, goal: number, empty: boolean): Step[] => [
   { title: `Welcome to Cusp, ${name}`, body: 'Here is where everything is. It takes less than a minute.' },
   { at: '.today', title: 'Your day starts here', body: `Solve ${goal} questions in a day and the day counts. Days in a row make your streak.` },
   { at: '.exams', title: 'Your exams', body: 'How many days are left, and how many questions you still have in each subject.' },
@@ -13,8 +13,8 @@ const HOME = (name: string, goal: number): Step[] => [
   { at: nav('/progress'), title: 'Progress', body: 'Your accuracy, your speed and your weakest topics, so you know what to solve next.' },
   { at: nav('/parties'), title: 'Study parties', body: 'Start one and send your friends the link. You see each other’s week and can write to each other.' },
   { at: '.hdr .tools', title: 'Badges and sound', body: 'You win badges as you solve, and you can stick them on your screen. The speaker turns sounds on.' },
-  { at: nav('/account'), title: 'Account', body: 'Put Cusp on your home screen, turn on reminders, or see this tour again.' },
-  { title: 'That’s everything', body: 'The best way to start is to solve. Try ten questions from all your subjects.' },
+  { at: nav('/account'), title: 'Account', body: 'Put Cusp on your home screen, turn on reminders, change your class, or see this tour again.' },
+  { title: 'That’s everything', body: empty ? 'Questions for your year are on their way. They show up here as soon as they are added.' : 'The best way to start is to solve. Try ten questions from all your subjects.' },
 ]
 const SOLVE: Step[] = [
   { at: '.runner .opts, .runner textarea', title: 'Answer here', body: 'Choose an option, or write your answer if there are none. The small button beside an option crosses it out.' },
@@ -26,8 +26,8 @@ const get = (k: string) => { try { return localStorage.getItem(k) } catch { retu
 const set = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private window: it may show again */ } }
 
 /** A new account sees this once on Home. `again` shows it whatever happened before. */
-export const HomeTour = ({ user, name, goal, fresh, again }: { user: string; name: string; goal: number; fresh: boolean; again: boolean }) =>
-  <Tour key={String(again)} steps={HOME(name, goal)} start={() => again || (fresh && !get(key('home', user)))} last
+export const HomeTour = ({ user, name, goal, fresh, again, empty }: { empty: boolean; user: string; name: string; goal: number; fresh: boolean; again: boolean }) =>
+  <Tour key={String(again)} steps={HOME(name, goal, empty)} start={() => again || (fresh && !get(key('home', user)))} last={!empty}
     // whoever took the tour also gets the short one on their first question
     onEnd={(all) => { set(key('home', user), 'seen'); if (all) set(key('solve', user), 'next'); if (again) history.replaceState(null, '', '/home') }} />
 export const SolveTour = ({ user }: { user: string }) => <Tour steps={SOLVE} start={() => get(key('solve', user)) === 'next'} onEnd={() => set(key('solve', user), 'seen')} />

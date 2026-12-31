@@ -21,7 +21,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
   const open = s.sessions.find((x) => !x.finished_at)
   return (
     <div className="stack lg">
-      <HomeTour user={me.id} name={me.full_name.split(' ')[0]} goal={s.goal} fresh={!s.solved && !s.sessions.length} again={tour === '1'} />
+      <HomeTour user={me.id} name={me.full_name.split(' ')[0]} goal={s.goal} fresh={!s.solved && !s.sessions.length} again={tour === '1'} empty={!s.subjects.some((x) => x.total)} />
       <section className="sheet today"><SheetBg live="calm" />
         <div className="stack">
           <h1>Hello, {me.full_name.split(' ')[0]}</h1>
@@ -49,9 +49,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
 
       <section className="stack">
         <h2>Your subjects</h2>
-        <Box>{s.subjects.map((x) => (
-          <div className="subj" key={x.id}><h3><Link href={`/subjects/${x.id}`}>{x.name}</Link></h3><Bar value={share(x.done, x.total)} label={`${x.done} of ${x.total} questions done`} /><span><b>{x.done}</b>/{x.total} done</span><span><b>{pct(x.correct, x.graded)}</b> right</span><span><b>{secs(x.avg_ms)}</b> each</span></div>
-        ))}</Box>
+        {!s.subjects.length && <Box><p>There are no subjects for your year yet. They will show up here when they are added. If this is not your year, change your class on the <Link className="link" href="/account">Account page</Link>.</p></Box>}
+        {s.subjects.length > 0 && <Box>{s.subjects.map((x) => (
+          <div className="subj" key={x.id}><h3><Link href={`/subjects/${x.id}`}>{x.name}</Link></h3><Bar value={share(x.done, x.total)} label={`${x.done} of ${x.total} questions done`} />{x.total ? <span><b>{x.done}</b>/{x.total} done</span> : <span className="soft">No questions yet</span>}<span><b>{pct(x.correct, x.graded)}</b> right</span><span><b>{secs(x.avg_ms)}</b> each</span></div>
+        ))}</Box>}
       </section>
 
       <WeakList topics={s.topics} title="Worth another look" limit={4} below={0.7} own />
