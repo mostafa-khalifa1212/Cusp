@@ -45,7 +45,7 @@ export default function Landing() {
         </section>
 
         <section className="rip"><div className="wrap split">
-          <div><h2>Compare your week with friends. Only if you want to.</h2><p>Start a party and send the code to your friends. Other students see your numbers only inside a party you join. The people who run Cusp can see everyone’s.</p></div>
+          <div><h2>Compare your week with friends. Only if you want to.</h2><p>Start a party and send the link to your friends. Other students see your numbers only inside a party you join. The people who run Cusp can see everyone’s.</p></div>
           <div className="box card">
             <h3 style={{ marginBottom: 10 }}>Night owls, this week</h3>
             <table><thead><tr><th>Name</th><th className="n">Solved</th><th className="n">Correct</th><th className="n">Streak</th></tr></thead>

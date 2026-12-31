@@ -1,25 +1,45 @@
 'use client'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useState } from 'react'
 import { browser } from '@/lib/supabase/client'
 import { Box } from './ui'
 
-function One({ title, label, button, fn, arg, max }: { title: string; label: string; button: string; fn: string; arg: string; max: number }) {
+export function PartyForms() {
   const router = useRouter()
   const [v, setV] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  const send = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setErr(''); const { data, error } = await (await browser()).rpc(fn, { [arg]: v }); if (error) { setErr(error.message); setBusy(false) } else router.push(`/parties/${data}`) }
-  return <Box><form className="stack" onSubmit={send}><h2>{title}</h2><label className="lbl">{label}<input className="field" required maxLength={max} autoComplete="off" value={v} onChange={(e) => setV(e.target.value)} /></label>{err && <p className="err" role="alert">{err}</p>}<div><button className="btn hot" disabled={busy}>{button}</button></div></form></Box>
+  const send = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setErr(''); const { data, error } = await (await browser()).rpc('create_party', { p_name: v }); if (error) { setErr(error.message); setBusy(false) } else router.push(`/parties/${data}`) }
+  return <Box><form className="stack" onSubmit={send}><h2>Start a party</h2><label className="lbl">Party name<small>You get a link to send to your friends. To join a friend’s party, open the link they send you.</small><input className="field" required maxLength={40} autoComplete="off" value={v} onChange={(e) => setV(e.target.value)} /></label>{err && <p className="err" role="alert">{err}</p>}<div><button className="btn hot" disabled={busy}>Create party</button></div></form></Box>
 }
-export const PartyForms = () => <div className="grid2"><One title="Join a party" label="Code from a friend" button="Join party" fn="join_party" arg="p_code" max={20} /><One title="Start a party" label="Party name" button="Create party" fn="create_party" arg="p_name" max={40} /></div>
+export function JoinParty({ code }: { code: string }) {
+  const router = useRouter()
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const join = async () => {
+    setBusy(true); setErr('')
+    const { data, error } = await (await browser()).rpc('join_party', { p_code: code })
+    if (!error) return router.replace(`/parties/${data}`)
+    setErr(/no party has that code/i.test(error.message) ? 'This link no longer works. Ask your friend for a new one.' : error.message); setBusy(false)
+  }
+  return <>{err && <p className="err" role="alert">{err}</p>}<div className="row"><button type="button" className="btn hot" disabled={busy} onClick={join}>Join party</button><Link className="btn" href="/home">Not now</Link></div></>
+}
 
-export function PartyActions({ party, code }: { party: string; code: string }) {
+export function PartyActions({ party, name, code }: { party: string; name: string; code: string }) {
   const router = useRouter()
   const [msg, setMsg] = useState('')
   const [sure, setSure] = useState(false)
+  const link = () => `${location.origin}/join/${code}`
+  const copy = () => navigator.clipboard.writeText(link()).then(() => setMsg('Link copied'), () => setMsg(`Copy it by hand: ${link()}`))
+  // Phones open their share sheet. Where there is none, the link is copied.
+  const invite = async () => {
+    if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return copy()
+    try { await navigator.share({ title: 'Cusp', text: `Join my study party “${name}” on Cusp`, url: link() }) } catch (e) { if ((e as Error).name !== 'AbortError') await copy() }
+  }
   return <div className="stack"><div className="row">
-    <button type="button" className="btn" onClick={() => navigator.clipboard.writeText(code).then(() => setMsg('Code copied'), () => setMsg(`Copy it by hand: ${code}`))}>Copy code</button>
+    <button type="button" className="btn hot" onClick={invite}>Invite friends</button>
+    <button type="button" className="btn" onClick={copy}>Copy link</button>
     {sure ? <><button type="button" className="btn warn" onClick={async () => { const { error } = await (await browser()).rpc('leave_party', { p_party: party }); if (error) setMsg(error.message); else { router.push('/parties'); router.refresh() } }}>Yes, leave</button><button type="button" className="btn" onClick={() => setSure(false)}>Stay</button></> : <button type="button" className="btn" onClick={() => setSure(true)}>Leave party</button>}
   </div>{msg && <p role="status">{msg}</p>}</div>
 }

@@ -55,8 +55,8 @@ export default async function Home() {
       <WeakList topics={s.topics} title="Worth another look" limit={4} below={0.7} own />
 
       <section className="stack">
-        <div className="row"><h2>Your study parties</h2>{parties.length > 0 && <Link className="link push" href="/parties">Join or start another</Link>}</div>
-        {parties.length ? <PartyList list={parties} /> : <><p>See how your week compares with your friends’. Ask one for a code, or start a party and send yours.</p><PartyForms /></>}
+        <div className="row"><h2>Your study parties</h2>{parties.length > 0 && <Link className="link push" href="/parties">Start another</Link>}</div>
+        {parties.length ? <PartyList list={parties} /> : <><p>See how your week compares with your friends’. Start a party and send them the link.</p><PartyForms /></>}
       </section>
     </div>
   )
