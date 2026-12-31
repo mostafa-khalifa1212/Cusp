@@ -2,7 +2,9 @@
 -- Safe to run more than once. If you ever run 0003 again, run this file again after it.
 
 alter table public.profiles add column if not exists class_of int check (class_of between 2020 and 2100);
-grant update (class_of) on public.profiles to authenticated;
+-- The year they last said they are in. When September moves them on, Home asks once whether they passed or repeat the year.
+alter table public.profiles add column if not exists class_checked int check (class_checked between 1 and 5);
+grant update (class_of, class_checked) on public.profiles to authenticated;
 
 -- Everything so far was second year. A subject without a year is for everyone.
 do $$ begin

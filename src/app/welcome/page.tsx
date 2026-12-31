@@ -16,8 +16,8 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
     <main className="sheet gate"><SheetBg live />
       <div className="box card wide stack lg">
         <Logo href="/welcome" />
-        <div className="stack"><h1>Make Cusp yours</h1><p>Choose your class once. Your year moves up by itself every September.</p></div>
-        <ClassPicker id={me.id} value={null} choices={await getClasses()} name={me.full_name} next={to} />
+        <div className="stack"><h1>Make Cusp yours</h1><p>Choose your class once. Your year moves up every September.</p></div>
+        <ClassPicker id={me.id} value={null} check={me.class_checked !== undefined} choices={await getClasses()} name={me.full_name} next={to} />
       </div>
     </main>
   )

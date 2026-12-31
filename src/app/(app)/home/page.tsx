@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { PartyForms } from '@/components/PartyForms'
 import { type Party, PartyList } from '@/components/PartyList'
 import { Exams } from '@/components/Exams'
+import { YearCheck } from '@/components/YearCheck'
+import { studyYear } from '@/lib/year'
 import { HomeTour } from '@/components/Tour'
 import { QuickStart } from '@/components/QuickStart'
 import { WeakList } from '@/components/WeakList'
@@ -19,8 +21,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
   const week = Array.from({ length: 7 }, (_, i) => addDays(s.today, i - 6))
   const left = Math.max(0, s.goal - s.solved_today)
   const open = s.sessions.find((x) => !x.finished_at)
+  const year = studyYear(me.class_of), moved = me.class_of && me.class_checked && year !== me.class_checked
   return (
     <div className="stack lg">
+      {moved && <YearCheck id={me.id} classOf={me.class_of!} was={me.class_checked!} year={year} />}
       <HomeTour user={me.id} name={me.full_name.split(' ')[0]} goal={s.goal} fresh={!s.solved && !s.sessions.length} again={tour === '1'} empty={!s.subjects.some((x) => x.total)} />
       <section className="sheet today"><SheetBg live="calm" />
         <div className="stack">
