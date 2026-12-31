@@ -7,7 +7,7 @@ export const maxDuration = 60
 /** An admin tells everyone about a new lecture. */
 export async function POST(req: Request) {
   const me = await getProfile()
-  if (!me?.active || me.role === 'student') return fail('Admins only', 403)
+  if (!me?.active || me.banned_until || me.role === 'student') return fail('Admins only', 403)
   if (!pushReady) return fail('Notifications are not switched on yet. SETUP.md says how.', 503)
   const b = await body(req), title = str(b.title).trim().slice(0, 80), text = str(b.text).trim().slice(0, 200), url = str(b.url)
   if (!title) return fail('Write a title first')

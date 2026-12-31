@@ -225,6 +225,22 @@ test('deleting your own account removes it and hands the party over', async () =
   await fails(owner.rpc('delete_me'), /owner cannot/); await ok(c.rpc('delete_me')); assert.equal(sql(`select (select count(*) from auth.users where id = '${id}') + (select count(*) from public.sessions where user_id = '${id}') + (select count(*) from public.party_messages where user_id = '${id}')`), '0')
   assert.equal((await ok(s2.rpc('party_board', { p_party: p }))).mine, true); await fails(c.rpc('my_stats'), /sign in/); await ok(s2.rpc('leave_party', { p_party: p }))
 })
+test('an admin can ban a student for some days, or delete them for good', async () => {
+  const c = await fresh('rude'), mail = `rude-${tag}@dent.asu.edu.eg`, id = uid(mail), p = await ok(c.rpc('create_party', { p_name: 'Rude' }))
+  await ok(s2.rpc('join_party', { p_code: (await ok(c.rpc('party_board', { p_party: p }))).code }))
+  await fails(s1.rpc('admin_ban', { p_user: id, p_days: 3 }), /Admins only/); await fails(s1.rpc('admin_delete', { p_user: id }), /Admins only/); await fails(c.from('profiles').update({ banned_until: null }).eq('id', id))
+  for (const f of ['admin_ban', 'admin_delete']) await fails(owner.rpc(f, { p_user: uid(E.owner), ...(f === 'admin_ban' && { p_days: 3 }) }), /This is an admin/)
+  await fails(owner.rpc('admin_ban', { p_user: id, p_days: -1 }), /Choose between/); await ok(owner.rpc('admin_ban', { p_user: id, p_days: 3, p_reason: ' Spam ' }))
+  await fails(c.rpc('my_stats'), /sign in/); assert.equal((await ok(c.from('subjects').select())).length, 0); await fails(c.rpc('delete_me'), /sign in/)
+  const own = await ok(c.from('profiles').select('banned_until,ban_reason').eq('id', id).single()); assert.equal(own.ban_reason, 'Spam'); assert.ok(Math.abs(Date.parse(own.banned_until) - Date.now() - 3 * 864e5) < 6e4)
+  sql(`update public.profiles set banned_until = now() - interval '1 second' where id = '${id}'`); await ok(c.rpc('my_stats')) // over by itself
+  await ok(owner.rpc('admin_ban', { p_user: id, p_days: 9 })); await ok(owner.rpc('admin_ban', { p_user: id, p_days: 0 })); await ok(c.rpc('my_stats'))
+  sql(`insert into auth.identities (id, user_id, provider_id, identity_data, provider, created_at, updated_at) values (gen_random_uuid(), '${id}', 'sub-${tag}', '{"sub":"sub-${tag}"}', 'google', now(), now())`)
+  await ok(owner.rpc('admin_delete', { p_user: id, p_reason: 'Again' })); assert.equal(sql(`select count(*) from auth.users where id = '${id}'`), '0'); assert.equal((await ok(s2.rpc('party_board', { p_party: p }))).mine, true); await ok(s2.rpc('leave_party', { p_party: p }))
+  assert.throws(() => addUser(mail, 'Back'), /cusp_not_allowed/); assert.throws(() => addUser(`new-${tag}@gmail.com`, `x","sub":"sub-${tag}`, 'google'), /cusp_not_allowed/, 'the same Google account under a new email')
+  assert.equal((await ok(s1.from('blocked').select())).length, 0); await ok(s1.from('blocked').delete().eq('email', mail)); assert.throws(() => addUser(mail, 'Back'), /cusp_not_allowed/)
+  await ok(owner.from('blocked').delete().eq('email', mail)); addUser(mail, 'Back'); assert.equal(sql(`select solved from (select count(*) as solved from public.attempts where user_id = '${uid(mail)}') x`), '0')
+})
 test('an import can be drafted, archived, published and deleted as one', async () => {
   const rows = [{ type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 1', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }, { type: 'enumerate', topic: 'Lec. 9 Batch: A', stem: 'Batch 2', model_answer: 'x' }, { type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 3', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }]
   assert.equal(await ok(owner.rpc('import_questions', { p_subject: subject, p_status: 'published', p_rows: rows })), 3)

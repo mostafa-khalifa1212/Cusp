@@ -47,6 +47,10 @@ export function RemoveAdmin({ email }: { email: string }) {
   const { run, err } = useRun()
   return <><Sure label={`remove ${email}`} onYes={() => run(browser().then((db) => db.from('access_list').delete().eq('email', email)))}>Remove</Sure>{err && <p className="err">{err}</p>}</>
 }
+export function Unblock({ email }: { email: string }) {
+  const { run, err } = useRun()
+  return <><Sure label={`allow ${email} to join again`} onYes={() => run(browser().then((db) => db.from('blocked').delete().eq('email', email)))}>Allow again</Sure>{err && <p className="err">{err}</p>}</>
+}
 function Item({ table, item, run }: { table: 'subjects' | 'topics'; item: Subject | Topic; run: (p: Result) => Promise<boolean> }) {
   const [name, setName] = useState(item.name)
   const save = () => { if (name.trim() && name.trim() !== item.name) void run(browser().then((db) => db.from(table).update({ name: name.trim() }).eq('id', item.id))); else setName(item.name) }

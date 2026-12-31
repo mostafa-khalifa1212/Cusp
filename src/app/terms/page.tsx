@@ -16,10 +16,10 @@ export default function Terms() {
       <ul>
         <li>Use your own account and keep it to yourself.</li>
         <li>Use a name that is not offensive and does not pretend to be someone else.</li>
-        <li>You can stop using {SITE.name} at any time and ask us to delete your account.</li>
+        <li>You can stop using {SITE.name} at any time and delete your account on the Account page.</li>
       </ul>
       <h2>Fair use</h2>
-      <p>Please do not try to break into the site, get around its limits, open other people’s accounts, copy the questions in bulk, or sell them. We may suspend an account that does.</p>
+      <p>Please do not try to break into the site, get around its limits, open other people’s accounts, copy the questions in bulk, or sell them. Be kind in party messages. We may ban an account that breaks these rules for some days, or delete it and keep it from joining again.</p>
       <h2>Content</h2>
       <p>The questions and the design belong to the people who made them. You may use them for your own study. If you believe something here uses your work without permission, tell us and we will look into it.</p>
       <h2>No guarantees</h2>

@@ -31,7 +31,7 @@ export default function Privacy() {
       <h2>Cookies</h2>
       <p>We use only the cookies that keep you signed in. There are no advertising or tracking cookies.</p>
       <h2>Keeping and deleting it</h2>
-      <p>We keep your information while you have an account. You can change your name and delete your account yourself on the Account page. Deleting removes your answers and messages at once, and a party you own passes to its next member. To see what we have or to correct it, write to <Contact /> from the email address you sign in with. You can also remove {SITE.name} from your Google or Microsoft account settings at any time, which stops future sign-ins but does not delete what is saved here.</p>
+      <p>We keep your information while you have an account. You can change your name and delete your account yourself on the Account page. Deleting removes your answers and messages at once, and a party you own passes to its next member. If an admin deletes an account for breaking the rules, we keep its name, email, Google or Microsoft account number and the reason, only to stop it from joining again. To see what we have or to correct it, write to <Contact /> from the email address you sign in with. You can also remove {SITE.name} from your Google or Microsoft account settings at any time, which stops future sign-ins but does not delete what is saved here.</p>
       <h2>Changes and questions</h2>
       <p>If this policy changes, we update this page and its date. For any question, write to <Contact />.</p>
     </Legal>

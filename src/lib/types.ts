@@ -4,7 +4,8 @@ export type Status = 'draft' | 'published' | 'archived'
 export type Mode = 'study' | 'exam'
 export const TYPES: Record<QType, string> = { mcq: 'Multiple choice', enumerate: 'Enumerate', compare: 'Compare', justify: 'Justify', classify: 'Classify' }
 
-export type Profile = { id: string; email: string; full_name: string; role: Role; active: boolean }
+export type Profile = { id: string; email: string; full_name: string; role: Role; active: boolean; banned_until?: string | null; ban_reason?: string }
+export type Blocked = { email: string; name: string; reason: string; created_at: string }
 export type Topic = { id: string; name: string; subject_id: string; position: number }
 export type Subject = { id: string; name: string; position: number; visible: boolean; overview?: string; topics: Topic[] }
 

@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { createServerClient } from '@supabase/ssr'
-import type { Event, Profile, Stats, Subject } from '../types'
+import type { Blocked, Event, Profile, Stats, Subject } from '../types'
 import { SUPABASE_KEY, SUPABASE_URL, configured } from './env'
 
 export const server = cache(async () => {
@@ -21,13 +21,22 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
   const db = await server()
   const { data } = await db.auth.getClaims()
   if (!data?.claims) return null
-  const { data: p, error } = await db.from('profiles').select('id,email,full_name,role,active').eq('id', data.claims.sub).maybeSingle<Profile>()
+  const { data: p, error } = await db.from('profiles').select('*').eq('id', data.claims.sub).maybeSingle<Profile>()
   if (error) throw new Error(error.message)
-  return p
+  return p && { ...p, banned_until: stillBanned(p.banned_until) }
 })
+/** The end of a ban, or null once it is over. */
+export const stillBanned = (until?: string | null) => (until && Date.parse(until) > Date.now() ? until : null)
+/** Accounts an admin deleted. Null while the table does not exist. */
+export async function getBlocked() {
+  const { data, error } = await (await server()).from('blocked').select('email,name,reason,created_at').order('created_at', { ascending: false })
+  if (error && error.code !== 'PGRST205' && error.code !== '42P01') throw new Error(error.message)
+  return error ? null : (data as Blocked[])
+}
 export async function requireProfile() {
   const p = await getProfile()
   if (!p) redirect('/login')
+  if (p.banned_until) redirect('/login?error=banned')
   if (!p.active) redirect('/login?error=not-allowed')
   return p
 }

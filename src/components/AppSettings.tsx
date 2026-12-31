@@ -96,7 +96,7 @@ export function DeleteMe() {
     <dialog ref={dialog} aria-labelledby="del-h"><Box><form className="stack" onSubmit={go}>
       <h2 id="del-h">Delete your account?</h2>
       <p>Your answers, streak, badges, flags and messages are deleted at once, and nobody can bring them back. A party you own passes to its next member.</p>
-      <label className="lbl">Write <b>delete</b> to go on<input className="field" autoComplete="off" autoCapitalize="none" value={word} onChange={(e) => setWord(e.target.value)} /></label>
+      <label className="lbl"><span>Write <b>delete</b> to go on</span><input className="field" autoComplete="off" autoCapitalize="none" value={word} onChange={(e) => setWord(e.target.value)} /></label>
       {msg && <p className="err" role="alert">{msg}</p>}
       <div className="row"><button className="btn warn" disabled={busy || word.trim().toLowerCase() !== 'delete'}>Delete everything</button><button type="button" className="btn" onClick={() => dialog.current?.close()}>Keep my account</button></div>
     </form></Box></dialog></>
