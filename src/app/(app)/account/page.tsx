@@ -17,6 +17,7 @@ export default async function Account() {
       <Box className="stack lg"><p>Signed in as <b>{me.email}</b></p><NameForm id={me.id} name={me.full_name} /><SignOut /></Box>
       {prefs && pushReady && <Notifications id={me.id} prefs={prefs} />}
       <InstallApp />
+      <Box className="stack"><h2>New here?</h2><p>A quick tour of where everything is.</p><div><Link className="btn" href="/home?tour=1">Show me around</Link></div></Box>
       <Box className="stack"><h2>Your information</h2><p>Cusp’s admins can see your name, email, practice statistics and when you were last online. Other students see your numbers only in a party you join. <Link href="/privacy">Privacy policy</Link></p>{prefs && me.role !== 'owner' && <div><DeleteMe /></div>}</Box>
     </div>
   )

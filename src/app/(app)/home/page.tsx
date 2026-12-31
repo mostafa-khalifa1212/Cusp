@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { PartyForms } from '@/components/PartyForms'
 import { type Party, PartyList } from '@/components/PartyList'
 import { Exams } from '@/components/Exams'
+import { HomeTour } from '@/components/Tour'
 import { QuickStart } from '@/components/QuickStart'
 import { WeakList } from '@/components/WeakList'
 import { Count } from '@/components/Count'
@@ -11,8 +12,8 @@ import { addDays, dayName, hours, pct, plural, secs, share } from '@/lib/format'
 import { call, getEvents, getStats, requireProfile } from '@/lib/supabase/server'
 
 export const metadata: Metadata = { title: 'Home' }
-export default async function Home() {
-  const [me, s, parties, events] = await Promise.all([requireProfile(), getStats(), call<Party[]>('my_parties'), getEvents()])
+export default async function Home({ searchParams }: { searchParams: Promise<{ tour?: string }> }) {
+  const [me, s, parties, events, { tour }] = await Promise.all([requireProfile(), getStats(), call<Party[]>('my_parties'), getEvents(), searchParams])
   const soon = (events ?? []).filter((e) => e.kind !== 'exam' && e.day >= s.today && e.day <= addDays(s.today, 14) && (!e.subject_id || s.subjects.some((x) => x.id === e.subject_id)))
   const by = new Map(s.days.map((d) => [d.day, d.n]))
   const week = Array.from({ length: 7 }, (_, i) => addDays(s.today, i - 6))
@@ -20,6 +21,7 @@ export default async function Home() {
   const open = s.sessions.find((x) => !x.finished_at)
   return (
     <div className="stack lg">
+      <HomeTour user={me.id} name={me.full_name.split(' ')[0]} goal={s.goal} fresh={!s.solved && !s.sessions.length} again={tour === '1'} />
       <section className="sheet today"><SheetBg live="calm" />
         <div className="stack">
           <h1>Hello, {me.full_name.split(' ')[0]}</h1>

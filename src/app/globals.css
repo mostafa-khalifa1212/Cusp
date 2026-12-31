@@ -209,3 +209,10 @@ summary { cursor: pointer; min-height: 44px; padding: 9px 0; } .fold { border-to
 @media (hover: none) { .around { width: 100%; align-items: start; flex-wrap: nowrap; justify-content: space-between; } .around > span { min-width: 0; } .around > .small { flex: none; padding-top: 11px; } .hint-on { flex: 1 1 0; align-items: start; } .hint-on:last-child { align-items: end; text-align: right; }
   .bubble { position: static; width: auto; max-width: 100%; padding: 5px 0 0; background: none; color: var(--soft); font-weight: 400; font-size: 14px; opacity: 1; transform: none; overflow-wrap: anywhere; } }
 .batch { padding: 16px 0; border-top: 1.5px solid var(--line); gap: 10px; } .batch:first-child { border-top: 0; padding-top: 0; }
+
+/* ---------- the tour for new accounts ---------- */
+.tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; overflow: hidden; } .tour::backdrop { background: none; }
+.spot { position: absolute; inset: 0 auto auto 0; border-radius: 6px 12px 7px 14px; outline: 3px solid var(--gold); box-shadow: 0 0 0 200vmax rgba(10, 15, 60, 0.66); transition: transform 0.45s var(--out), width 0.45s var(--out), height 0.45s var(--out); }
+.spot.none { left: 50%; top: 50%; width: 0; height: 0; outline: 0; }
+.tourcard { position: absolute; inset: 0 auto auto 0; width: min(400px, calc(100% - 24px)); padding: 22px 24px 18px; background: var(--paper); border-radius: 4px 10px 5px 12px; box-shadow: 5px 6px 0 var(--gold); transition: transform 0.45s var(--out); }
+.pips { display: flex; gap: 6px; } .pips i { width: 8px; height: 8px; border-radius: 4px; background: var(--line); transition: width 0.3s var(--out); } .pips .on { width: 22px; background: var(--blue); }
