@@ -32,6 +32,7 @@ export type Party = { id: string; name: string; code: string; mine: boolean; mem
 
 export type Person = { id: string; name: string; email: string; role: Role; joined: string; last_seen: string | null; online: boolean; solved: number; solved_week: number; graded: number; correct: number; total_ms: number; streak: number }
 export type PersonDetail = Pick<Person, 'id' | 'name' | 'email' | 'role' | 'joined' | 'last_seen' | 'online'> & { providers: string[]; stats: Stats }
+export type PartyRow = { id: string; name: string; created: string; owner: string; messages: number; last_message: string | null; members: { id: string; name: string; email: string; joined: string; last_seen: string | null; online: boolean }[] }
 export type Activity = {
   solved: number; solved_today: number; active_today: number; graded: number; correct: number; avg_ms: number | null; total_ms: number; joined_week: number; online_count: number
   online: { id: string; name: string; email: string; last_seen: string; solving: { mode: Mode; subject: string | null } | null }[]

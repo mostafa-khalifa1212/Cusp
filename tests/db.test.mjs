@@ -241,6 +241,12 @@ test('an admin can ban a student for some days, or delete them for good', async 
   assert.equal((await ok(s1.from('blocked').select())).length, 0); await ok(s1.from('blocked').delete().eq('email', mail)); assert.throws(() => addUser(mail, 'Back'), /cusp_not_allowed/)
   await ok(owner.from('blocked').delete().eq('email', mail)); addUser(mail, 'Back'); assert.equal(sql(`select solved from (select count(*) as solved from public.attempts where user_id = '${uid(mail)}') x`), '0')
 })
+test('only the owner sees every party and its members', async () => {
+  const p = await ok(s1.rpc('create_party', { p_name: `All ${tag}` })); await ok(s2.rpc('join_party', { p_code: (await ok(s1.rpc('party_board', { p_party: p }))).code })); await ok(s1.rpc('party_say', { p_party: p, p_body: 'secret words' }))
+  await fails(s1.rpc('owner_parties'), /Owners only/); const a = await fresh('padmin'); await ok(owner.from('access_list').insert({ email: `padmin-${tag}@dent.asu.edu.eg`, role: 'admin' })); await fails(a.rpc('owner_parties'), /Owners only/)
+  const all = await ok(owner.rpc('owner_parties')), x = all.find((y) => y.id === p); assert.deepEqual(x.members.map((m) => m.name), ['Student One', 'Student Two']); assert.equal(x.owner, x.members[0].id); assert.equal(x.messages, 1); assert.doesNotMatch(JSON.stringify(all), /secret words/)
+  await ok(s2.rpc('leave_party', { p_party: p })); await ok(s1.rpc('leave_party', { p_party: p })); assert.equal((await ok(owner.rpc('owner_parties'))).some((y) => y.id === p), false)
+})
 test('an import can be drafted, archived, published and deleted as one', async () => {
   const rows = [{ type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 1', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }, { type: 'enumerate', topic: 'Lec. 9 Batch: A', stem: 'Batch 2', model_answer: 'x' }, { type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 3', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }]
   assert.equal(await ok(owner.rpc('import_questions', { p_subject: subject, p_status: 'published', p_rows: rows })), 3)

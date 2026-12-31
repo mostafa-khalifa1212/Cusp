@@ -1,4 +1,4 @@
--- Admins can ban a student for some days, or delete the account and keep it from coming back.
+-- Admins can ban a student for some days, or delete the account and keep it from coming back. The owner can see every party and who is in it.
 -- Safe to run more than once.
 
 alter table public.profiles add column if not exists banned_until timestamptz;
@@ -94,9 +94,26 @@ begin
   delete from auth.users where id = p.id;
 end $$;
 
+-- Every party and its members, the newest activity first. Says how many messages there are, never what they say.
+create or replace function public.owner_parties() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not private.is_owner() then raise exception 'Owners only' using errcode = '42501'; end if;
+  return (select coalesce(jsonb_agg(x order by coalesce(x.last_message, x.created) desc, x.id), '[]') from (
+    select p.id, p.name, p.created_at as created, p.owner_id as owner,
+      (select count(*) from public.party_messages m where m.party_id = p.id and not m.gone) as messages,
+      (select max(m.created_at) from public.party_messages m where m.party_id = p.id and not m.gone) as last_message,
+      (select coalesce(jsonb_agg(jsonb_build_object('id', u.id, 'name', coalesce(nullif(u.full_name, ''), u.email), 'email', u.email, 'joined', pm.joined_at,
+          'last_seen', u.last_seen_at, 'online', private.is_online(u.last_seen_at)) order by u.id <> p.owner_id, pm.joined_at), '[]')
+        from public.party_members pm join public.profiles u on u.id = pm.user_id where pm.party_id = p.id) as members
+    from public.parties p) x);
+end $$;
+
 revoke execute on function private.on_blocked_user(), private.student(uuid) from public, anon, authenticated;
 revoke execute on function public.admin_ban(uuid, int, text), public.admin_delete(uuid, text) from public, anon;
 grant execute on function public.admin_ban(uuid, int, text), public.admin_delete(uuid, text) to authenticated;
 revoke execute on function public.server_devices(uuid[]) from public, anon, authenticated;
 grant execute on function public.server_devices(uuid[]) to service_role;
+revoke execute on function public.owner_parties() from public, anon;
+grant execute on function public.owner_parties() to authenticated;
 notify pgrst, 'reload schema';
