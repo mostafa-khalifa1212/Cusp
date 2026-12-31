@@ -2,7 +2,7 @@ import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync } from 'node:fs'
-import { classIn, studyYear } from '../src/lib/year.ts'
+import { classIn, mySubjects, studyYear } from '../src/lib/year.ts'
 import { ANON, SERVICE, URL_, addUser, signIn, sql } from './local.mjs'
 
 const tag = Date.now().toString(36)
@@ -261,6 +261,17 @@ test('each class sees the subjects of its year, and moves up in September', asyn
   await fails(c.from('profiles').update({ class_of: 1999 }).eq('id', id)); await ok(c.from('profiles').update({ class_of: 2031 }).eq('id', uid(E.s1))); assert.equal(sql(`select class_of is null from public.profiles where email = '${E.s1}'`), 't', 'not someone else'); await fails(c.from('subjects').update({ year: 3 }).eq('id', one).select().single())
   await be(1); await ok(c.rpc('add_device', { p_endpoint: `https://fcm.googleapis.com/fcm/send/c${tag}`, p_p256dh: 'k'.repeat(87), p_auth: 'a'.repeat(22) }))
   const fans = async (p_year) => (await ok(service.rpc('server_lecture_fans', p_year ? { p_year } : {}))).includes(id); assert.deepEqual([await fans(), await fans(1), await fans(2)], [true, true, false])
+})
+test('someone repeating sees only the subjects they failed', async () => {
+  const c = await fresh('again'), id = uid(`again-${tag}@dent.asu.edu.eg`), now = Number(sql(`select private.study_year(0, (now() at time zone 'Africa/Cairo')::date)`)), set = (x) => ok(c.from('profiles').update(x).eq('id', id))
+  const mk = async (n, year) => { const s = (await ok(owner.from('subjects').insert({ name: `${n} ${tag}`, year }).select().single())).id; await ok(owner.rpc('save_question', { p: { ...mcq(1), subject_id: s } })); return s }
+  const a = await mk('A3', 3), b = await mk('B3', 3), d = await mk('D4', 4), pool = (s) => ok(c.rpc('count_pool', { p_subject: s, p_topics: [], p_filter: 'all' }))
+  const all = await ok(owner.from('subjects').select('*')), sees = async (me) => { const n = (await ok(c.rpc('my_stats'))).subjects.map((s) => s.id); assert.deepEqual([...n].sort(), mySubjects(me, all).map((s) => s.id).sort(), 'the page and the database agree'); return [a, b, d].map((x) => n.includes(x)) }
+  let me = { class_of: now - 3, class_checked: 3, only_subjects: null }; await set(me); assert.deepEqual(await sees(me), [true, true, false]); const whole = await pool(null)
+  me = { ...me, only_subjects: [a] }; await set(me); assert.deepEqual(await sees(me), [true, false, false]); assert.ok(await pool(null) < whole)
+  me = { ...me, class_of: now - 4 }; await set(me); assert.deepEqual(await sees(me), [false, false, true], 'moved up: the choice is over')
+  me = { class_of: now - 3, class_checked: 3, only_subjects: [d] }; await set(me); assert.deepEqual(await sees(me), [true, true, false], 'nothing chosen from this year: all of it')
+  await fails(c.from('profiles').update({ only_subjects: [] }).eq('id', id))
 })
 test('an import can be drafted, archived, published and deleted as one', async () => {
   const rows = [{ type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 1', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }, { type: 'enumerate', topic: 'Lec. 9 Batch: A', stem: 'Batch 2', model_answer: 'x' }, { type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 3', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }]

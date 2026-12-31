@@ -11,7 +11,7 @@ export default function Privacy() {
       <p>You sign in with Google or Microsoft. They send us your name, your email address, an account number and, if you have one, a link to your profile picture. We never see your password, and we cannot read your email, files, contacts or calendar.</p>
       <h2>What we save while you use {SITE.name}</h2>
       <ul>
-        <li>The class you choose</li>
+        <li>The class you choose and, if you tell us, which subjects you have to pass again</li>
         <li>Your answers, whether they were right, and how long each one took</li>
         <li>Your practice sessions, the questions you flag, and the mistakes you report</li>
         <li>The study parties you create or join, and the messages you write in them</li>

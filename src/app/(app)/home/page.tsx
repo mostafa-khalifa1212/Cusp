@@ -11,7 +11,7 @@ import { WeakList } from '@/components/WeakList'
 import { Count } from '@/components/Count'
 import { Bar, Box, Fig, SheetBg } from '@/components/ui'
 import { addDays, dayName, hours, pct, plural, secs, share } from '@/lib/format'
-import { call, getEvents, getStats, requireProfile } from '@/lib/supabase/server'
+import { call, getClasses, getEvents, getStats, requireProfile } from '@/lib/supabase/server'
 
 export const metadata: Metadata = { title: 'Home' }
 export default async function Home({ searchParams }: { searchParams: Promise<{ tour?: string }> }) {
@@ -24,7 +24,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
   const year = studyYear(me.class_of), moved = me.class_of && me.class_checked && year !== me.class_checked
   return (
     <div className="stack lg">
-      {moved && <YearCheck id={me.id} classOf={me.class_of!} was={me.class_checked!} year={year} />}
+      {moved && <YearCheck id={me.id} classOf={me.class_of!} was={me.class_checked!} year={year} subjects={(await getClasses()).find((c) => c.year === me.class_checked)?.subjects ?? []} canPick={me.only_subjects !== undefined} />}
       <HomeTour user={me.id} name={me.full_name.split(' ')[0]} goal={s.goal} fresh={!s.solved && !s.sessions.length} again={tour === '1'} empty={!s.subjects.some((x) => x.total)} />
       <section className="sheet today"><SheetBg live="calm" />
         <div className="stack">

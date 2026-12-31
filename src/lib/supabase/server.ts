@@ -4,7 +4,7 @@ import { cookies, headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { createServerClient } from '@supabase/ssr'
 import type { Blocked, Event, Profile, Stats, Subject } from '../types'
-import { YEARS, classIn, inYear, studyYear } from '../year'
+import { YEARS, classIn, mySubjects } from '../year'
 import { SUPABASE_KEY, SUPABASE_URL, configured } from './env'
 
 export const server = cache(async () => {
@@ -78,10 +78,10 @@ export async function getSubjects(): Promise<Subject[]> {
 /** The subjects of this person's year, for the pages students use. */
 export async function getMySubjects() {
   const [me, all] = await Promise.all([requireProfile(), getSubjects()])
-  return all.filter((s) => s.visible && inYear(s.year, studyYear(me.class_of)))
+  return mySubjects(me, all)
 }
 /** The five classes studying now, each with the subjects it sees. */
 export async function getClasses() {
-  const { data } = await (await server()).from('subjects').select('name,year,visible').order('position').order('name')
-  return YEARS.map((year) => ({ year, classOf: classIn(year), subjects: (data ?? []).filter((s) => s.visible && s.year && s.year === year).map((s) => s.name as string) }))
+  const { data } = await (await server()).from('subjects').select('id,name,year,visible').order('position').order('name')
+  return YEARS.map((year) => ({ year, classOf: classIn(year), subjects: (data ?? []).filter((s) => s.visible && s.year && s.year === year).map((s) => ({ id: s.id as string, name: s.name as string })) }))
 }
