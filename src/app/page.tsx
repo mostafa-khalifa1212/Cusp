@@ -4,6 +4,7 @@ import { HeroCard } from '@/components/HeroCard'
 import { Logo } from '@/components/Logo'
 import { SoundButton } from '@/components/SoundButton'
 import { TryQuestion } from '@/components/TryQuestion'
+import { Showcase } from '@/components/Showcase'
 import { Bar, Box, SheetBg } from '@/components/ui'
 import { SITE } from '@/lib/config'
 
@@ -28,6 +29,8 @@ export default function Landing() {
           </div>
           <HeroCard />
         </section>
+
+        <Showcase />
 
         <section className="wrap sect">
           <div className="split">

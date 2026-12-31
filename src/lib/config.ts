@@ -7,6 +7,8 @@ export const SITE = {
   /** Turn on once the faculty's IT has approved Microsoft sign-in. Until then the login page recommends Google. */
   microsoftReady: false,
   subjects: ['Pharmacology', 'Dental biomaterials', 'Dentition', 'General microbiology', 'General pathology'],
+  /** YouTube links of the showcase video, shown on the first page. A language without a link is left out. */
+  videos: { ar: '', en: '' },
   /** Shown on Home only until migration 0003 has run. After that, admins edit the dates under Subjects. */
   exams: [
     { subject: 'General microbiology', day: '2027-01-07' },
