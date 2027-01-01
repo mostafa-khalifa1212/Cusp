@@ -327,6 +327,8 @@ test('admins see how a question went and who answered it; students do not', asyn
   const one = async (c, mode, o) => { const s = sql(`with s as (insert into public.sessions (user_id, subject_id, mode) values ('${(await c.auth.getUser()).data.user.id}', '${subject}', '${mode}') returning id) select id from s`); sql(`insert into public.session_questions (session_id, question_id, position) values ('${s}', '${q}', 1)`); await ok(answer(c, s, q, o)); return s }
   await one(a, 'study', yes); await one(a, 'study', yes); await one(b, 'study', no); const exam = await one(b, 'exam', yes)
   let n = await nums(); assert.deepEqual([n.solved, n.people, n.graded, n.correct, n.avg_ms], [4, 2, 3, 2, 1200]); assert.deepEqual(n.picks.map((p) => p.n), [1, 3, 0])
+  const row = (c) => ok(c.from('questions').select('id,times_solved,percent_right').eq('id', q)), cols = (await row(owner))[0]; assert.deepEqual([cols.times_solved, cols.percent_right], [4, 67]); assert.deepEqual(await row(a), [])
+  const top = await ok(owner.from('questions').select('times_solved').eq('subject_id', subject).order('times_solved', { ascending: false })); assert.deepEqual(top.map((x) => x.times_solved), top.map((x) => x.times_solved).sort((x, y) => y - x))
   await ok(b.rpc('finish_session', { p_session: exam })); n = await nums(); assert.deepEqual([n.graded, n.correct], [4, 3])
   const who = await ok(owner.rpc('question_people', { p_question: q })); assert.deepEqual(who.map((r) => [r.name, Number(r.score), r.pick]), [['qb', 1, 2], ['qb', 0, 1], ['qa', 1, 2], ['qa', 1, 2]])
   await fails(a.rpc('question_numbers', { p_question: q }), /Admins only/); await fails(a.rpc('question_people', { p_question: q }), /Admins only/)
