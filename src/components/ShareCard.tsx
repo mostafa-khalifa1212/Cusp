@@ -1,4 +1,5 @@
 'use client'
+import { nth } from '@/lib/format'
 import { useEffect, useRef, useState } from 'react'
 import type { Card } from '@/lib/card'
 import { Box } from './ui'
@@ -8,7 +9,7 @@ export function ShareCard({ card, children, className = 'btn' }: { card: Card; c
   const dialog = useRef<HTMLDialogElement>(null), file = useRef<File | null>(null)
   const [src, setSrc] = useState(''), [msg, setMsg] = useState(''), [phone, setPhone] = useState(false), [canCopy, setCanCopy] = useState(false)
   useEffect(() => () => { if (src) URL.revokeObjectURL(src) }, [src])
-  const alt = card.kind === 'score' ? `${card.percent}% in ${card.subject}, ${card.line}` : card.kind === 'place' ? `${card.place} place on the Cusp weekly board` : `${card.days} days in a row on Cusp`
+  const alt = card.kind === 'score' ? `${card.percent}% in ${card.subject}, ${card.line}` : card.kind === 'place' ? `${nth(card.place)} place on the Cusp weekly board` : `${card.days} days in a row on Cusp`
   const open = async () => {
     setMsg(''); dialog.current?.showModal()
     try {
