@@ -8,6 +8,7 @@ import { studyYear } from '@/lib/year'
 import { HomeTour } from '@/components/Tour'
 import { QuickStart } from '@/components/QuickStart'
 import { WeakList } from '@/components/WeakList'
+import { ShareCard } from '@/components/ShareCard'
 import { Count } from '@/components/Count'
 import { Bar, Box, Fig, SheetBg } from '@/components/ui'
 import { addDays, dayName, hours, pct, plural, secs, share } from '@/lib/format'
@@ -37,6 +38,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
         <div className="stack">
           <div className="row"><span className="n">{s.streak ? <Count value={s.streak} /> : 0}</span><span className="best">{s.streak === 1 ? 'day in a row' : 'days in a row'}<br />best ever: {s.best_streak}</span></div>
           <div className="days">{week.map((d) => <div key={d}><i className={(by.get(d) ?? 0) >= s.goal ? 'on' : ''} title={dayName(d)}>{by.get(d) ?? 0}</i>{dayName(d, { weekday: 'short' })}</div>)}</div>
+          {s.streak > 1 && <div><ShareCard card={{ kind: 'streak', days: s.streak, best: s.best_streak, week: week.map((d) => ({ day: dayName(d, { weekday: 'short' }), n: by.get(d) ?? 0, on: (by.get(d) ?? 0) >= s.goal })) }}>Share my streak</ShareCard></div>}
         </div>
       </section>
 
