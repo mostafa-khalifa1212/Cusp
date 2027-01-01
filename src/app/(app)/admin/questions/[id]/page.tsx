@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { type EditorQuestion, QuestionEditor } from '@/components/QuestionEditor'
+import { type Numbers, QuestionNumbers } from '@/components/QuestionNumbers'
 import type { Around } from '@/components/Neighbours'
 import { byLecture } from '@/lib/lectures'
-import { getSubjects, requireAdmin, server } from '@/lib/supabase/server'
+import { getSubjects, requireAdmin, server, tryCall } from '@/lib/supabase/server'
 import type { Subject } from '@/lib/types'
 
 export const metadata: Metadata = { title: 'Edit question' }
@@ -28,5 +29,6 @@ export default async function Edit({ params, searchParams }: { params: Promise<{
   const { data, error } = await (await server()).from('questions').select('id,subject_id,topic_id,type,status,stem,images,model_answer,explanation,options(id,body,is_correct,wrong_note)').eq('id', id).order('position', { referencedTable: 'options' }).maybeSingle<EditorQuestion>()
   if (error) throw new Error(error.message)
   if (!data) notFound()
-  return <QuestionEditor key={id} subjects={subjects} q={data} around={await around(id, subjects.find((s) => s.id === data.subject_id))} />
+  const [near, n] = await Promise.all([around(id, subjects.find((s) => s.id === data.subject_id)), tryCall<Numbers>('question_numbers', { p_question: id })]) // no numbers before migration 0009
+  return <QuestionEditor key={id} subjects={subjects} q={data} around={near}>{n && <QuestionNumbers id={id} type={data.type} n={n} />}</QuestionEditor>
 }

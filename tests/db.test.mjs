@@ -321,6 +321,16 @@ test('an exam without a mistake, and the day before an exam', async () => {
   sql(`insert into public.events (subject_id, kind, title, day) select '${subject}', 'exam', 'Eve ${tag}', day + 1 from public.attempts where user_id = '${id}' limit 1`); assert.ok(await has('exam-eve'))
   sql(`delete from public.events where title = 'Eve ${tag}'`); await Promise.all(more.map((q) => owner.rpc('delete_question', { p_question: q })))
 })
+test('admins see how a question went and who answered it; students do not', async () => {
+  const a = await fresh('qa'), b = await fresh('qb'), q = await ok(owner.rpc('save_question', { p: mcq(900) })), opts = await ok(owner.from('options').select('id,is_correct').eq('question_id', q).order('position')), yes = opts.find((o) => o.is_correct).id, no = opts.find((o) => !o.is_correct).id
+  const nums = () => ok(owner.rpc('question_numbers', { p_question: q })); assert.equal((await nums()).solved, 0)
+  const one = async (c, mode, o) => { const s = sql(`with s as (insert into public.sessions (user_id, subject_id, mode) values ('${(await c.auth.getUser()).data.user.id}', '${subject}', '${mode}') returning id) select id from s`); sql(`insert into public.session_questions (session_id, question_id, position) values ('${s}', '${q}', 1)`); await ok(answer(c, s, q, o)); return s }
+  await one(a, 'study', yes); await one(a, 'study', yes); await one(b, 'study', no); const exam = await one(b, 'exam', yes)
+  let n = await nums(); assert.deepEqual([n.solved, n.people, n.graded, n.correct, n.avg_ms], [4, 2, 3, 2, 1200]); assert.deepEqual(n.picks.map((p) => p.n), [1, 3, 0])
+  await ok(b.rpc('finish_session', { p_session: exam })); n = await nums(); assert.deepEqual([n.graded, n.correct], [4, 3])
+  const who = await ok(owner.rpc('question_people', { p_question: q })); assert.deepEqual(who.map((r) => [r.name, Number(r.score), r.pick]), [['qb', 1, 2], ['qb', 0, 1], ['qa', 1, 2], ['qa', 1, 2]])
+  await fails(a.rpc('question_numbers', { p_question: q }), /Admins only/); await fails(a.rpc('question_people', { p_question: q }), /Admins only/)
+})
 test('an import can be drafted, archived, published and deleted as one', async () => {
   const rows = [{ type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 1', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }, { type: 'enumerate', topic: 'Lec. 9 Batch: A', stem: 'Batch 2', model_answer: 'x' }, { type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 3', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }]
   assert.equal(await ok(owner.rpc('import_questions', { p_subject: subject, p_status: 'published', p_rows: rows })), 3)
