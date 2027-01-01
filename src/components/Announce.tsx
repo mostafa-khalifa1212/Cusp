@@ -3,7 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { plural } from '@/lib/format'
 import { YEARS } from '@/lib/year'
 
-/** A notification to every student who asked to hear about new lectures. */
+/** Goes into everyone's list of news, and to the phones of students who asked to hear about new lectures. */
 export function Announce({ title: t0 = '', text: x0 = '', url = '/home', year: y0, onDone }: { title?: string; text?: string; url?: string; year?: number | null; onDone?: () => void }) {
   const [title, setTitle] = useState(t0), [text, setText] = useState(x0)
   const [year, setYear] = useState(y0 ? String(y0) : '')
@@ -13,8 +13,8 @@ export function Announce({ title: t0 = '', text: x0 = '', url = '/home', year: y
     e.preventDefault(); setBusy(true); setMsg(null)
     try {
       const r = await fetch('/api/announce', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, text, url, year: Number(year) || null }) }), j = await r.json()
-      setMsg(r.ok ? [true, j.sent ? `Sent to ${plural(j.sent, 'device')}.` : `Nobody${year ? ` in year ${year}` : ''} has turned notifications on yet.`] : [false, j.error])
-      if (r.ok && j.sent) { setTitle(''); setText('') }
+      setMsg(r.ok ? [true, j.listed ? `It is in the news of everyone${year ? ` in year ${year}` : ''}${j.sent ? `, and ${plural(j.sent, 'device')} got a notification` : ''}.` : j.sent ? `Sent to ${plural(j.sent, 'device')}.` : `Nobody${year ? ` in year ${year}` : ''} has turned notifications on yet.`] : [false, j.error])
+      if (r.ok && (j.sent || j.listed)) { setTitle(''); setText('') }
     } catch { setMsg([false, 'Not sent. Check your connection.']) }
     setBusy(false)
   }

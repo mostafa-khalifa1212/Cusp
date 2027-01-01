@@ -40,7 +40,7 @@ export default async function Admin() {
         <Box className="stack"><h2>Most often wrong</h2>{o.hardest.length ? <div className="qlist">{o.hardest.map((q) => <Link key={q.id} href={`/admin/questions/${q.id}`}><span className="qs">{splitStem(q.stem).text}</span><span className="soft small">{pct(q.correct, q.graded)} correct over {q.graded} answers, {q.subject}</span></Link>)}</div> : <p className="soft">Shows up once a question has five answers.</p>}</Box>
       </div>
       {imports && imports.length > 0 && <Box className="stack"><h2>Last import</h2><ImportHistory items={imports} last /><div><Link className="btn sm" href="/admin/import#history">All imports</Link></div></Box>}
-      {o.errors && <Box className="stack"><h2>Tell everyone</h2><p>Sends a notification to every student who turned them on, for a new lecture for example.</p><Announce /></Box>}
+      {o.errors && <Box className="stack"><h2>Tell everyone</h2><p>Puts it in everyone’s news, under the bell, and sends a notification to students who turned them on. Good for a new lecture.</p><Announce /></Box>}
     </div>
   )
 }

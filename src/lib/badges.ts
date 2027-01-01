@@ -1,7 +1,7 @@
 import type { Stats } from './types'
 
-export type Badge = { id: string; name: string; how: string; have: number; need: number }
-/** Every badge, with how far this person is. The artwork is public/badges/<id>.svg. */
+export type Badge = { id: string; name: string; how: string; have: number; need: number; won?: boolean; fresh?: boolean; secret?: boolean }
+/** Every badge, with how far this person is. Used only until migration 0008 has run; after that the database keeps them (my_badges), with the secret ones. The artwork is public/badges/<id>.svg. */
 export function badges(s: Stats): Badge[] {
   const streak = (n: number) => ({ id: `streak-${n}`, name: `${n} days`, how: `Reach a ${n} day streak`, have: s.best_streak, need: n })
   const solved = (n: number) => ({ id: `solved-${n}`, name: `${n} solved`, how: `Solve ${n} questions`, have: s.solved, need: n })

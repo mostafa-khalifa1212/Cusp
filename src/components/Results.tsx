@@ -3,6 +3,7 @@ import { num, pct, plural, secs } from '@/lib/format'
 import type { Question, Session } from '@/lib/types'
 import { QuestionCard } from './QuestionCard'
 import { ShareCard } from './ShareCard'
+import { CheckIn } from './CheckIn'
 import { Count } from './Count'
 import { MarkLater } from './MarkLater'
 import { FlagButton, ReportButton } from './QuestionTools'
@@ -15,7 +16,7 @@ export function Results({ s }: { s: Session }) {
   const percent = marked.length ? Math.round((100 * right) / marked.length) : 0, line = `${num(right)} of ${marked.length} ${marked.some((q) => q.type !== 'mcq') ? 'marks' : 'correct'}`
   const time = done.reduce((t, q) => t + q.answer!.time_ms, 0)
   return (
-    <div className="runner">
+    <div className="runner"><CheckIn />
       <div><h1>{s.mode === 'exam' ? 'Exam handed in' : 'Session finished'}</h1><p className="soft">{s.subject ?? 'All subjects mixed'}</p></div>
       <div className="figures" style={{ margin: '10px 0 16px' }}>
         {marked.length > 0 && <Fig n={<Count value={percent} suffix="%" />} label={line} />}

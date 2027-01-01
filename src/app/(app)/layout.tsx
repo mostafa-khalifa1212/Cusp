@@ -4,6 +4,7 @@ import { Badges } from '@/components/Badges'
 import { Heartbeat } from '@/components/Live'
 import { Logo } from '@/components/Logo'
 import { Nav } from '@/components/Nav'
+import { News } from '@/components/News'
 import { SoundButton } from '@/components/SoundButton'
 import { Watch } from '@/components/Watch'
 import { requireClass } from '@/lib/supabase/server'
@@ -15,7 +16,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <Heartbeat /><Watch />
-      <header className="hdr"><div className="wrap top app"><Logo href="/home" /><Nav label="Main" links={links} /><div className="tools">{me.role !== 'student' && <Link className="btn sm" href="/admin">Admin</Link>}<Badges user={me.id} /><SoundButton /></div></div></header>
+      <header className="hdr"><div className="wrap top app"><Logo href="/home" /><Nav label="Main" links={links} /><div className="tools">{me.role !== 'student' && <Link className="btn sm" href="/admin">Admin</Link>}<Badges user={me.id} /><News staff={me.role !== 'student'} /><SoundButton /></div></div></header>
       <main className="wrap page">{children}</main>
     </>
   )

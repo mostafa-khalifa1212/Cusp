@@ -273,6 +273,54 @@ test('someone repeating sees only the subjects they failed', async () => {
   me = { class_of: now - 3, class_checked: 3, only_subjects: [d] }; await set(me); assert.deepEqual(await sees(me), [true, true, false], 'nothing chosen from this year: all of it')
   await fails(c.from('profiles').update({ only_subjects: [] }).eq('id', id))
 })
+const right = (q) => sql(`select id from public.options where question_id = '${q}' and is_correct limit 1`)
+const mcqs = (c, mode, n, minutes = null) => ok(c.rpc('start_session', { p_subject: subject, p_topics: [], p_mode: mode, p_count: n, p_filter: 'all', p_minutes: minutes, p_kind: 'mcq' }))
+test('badges are kept, secrets stay secret, and the news reaches the right people', async () => {
+  const mail = `bdg-${tag}@dent.asu.edu.eg`, c = await fresh('bdg'), id = uid(mail), by = async () => Object.fromEntries((await ok(c.rpc('my_badges'))).map((b) => [b.id, b])), news = () => ok(c.rpc('my_news'))
+  let b = await by(); assert.equal(Object.keys(b).length, 20); assert.equal(Object.values(b).filter((x) => x.won).length, 0)
+  assert.ok(b['secret-21'] && !b['night-owl']); assert.doesNotMatch(JSON.stringify(b), /midnight|night-owl|Flawless/, 'a secret does not give itself away')
+  assert.equal((await news()).items.filter((x) => x.kind === 'badge').length, 0)
+  const sid = await mcqs(c, 'study', 10), qs = (await ok(c.rpc('get_session', { p_session: sid }))).questions
+  for (const q of qs) await ok(answer(c, sid, q.id, right(q.id)))
+  b = await by(); assert.ok(b.first.won && b.first.fresh); assert.equal(b['solved-100'].have, 10)
+  let n = await news(); assert.deepEqual(n.items.filter((x) => x.kind === 'badge').map((x) => x.title), ['You won a badge: First question'])
+  await by(); assert.equal((await news()).items.filter((x) => x.kind === 'badge').length, 1, 'told once')
+  await ok(c.rpc('badges_seen')); assert.equal((await by()).first.fresh, false)
+  // the clock in Cairo, whatever the season
+  sql(`update public.attempts set created_at = (date '2026-12-20' + time '01:30' + (row_number * interval '1 second')) at time zone 'Africa/Cairo' from (select id as i, row_number() over () from public.attempts where user_id = '${id}') z where id = z.i`)
+  b = await by(); assert.ok(b['night-owl'].won && b['night-owl'].secret && !b['early-bird'])
+  sql(`update public.attempts set created_at = created_at + interval '4 hours' where user_id = '${id}'`); b = await by(); assert.ok(b['early-bird'].won && b['night-owl'].won, 'what is won stays won')
+  sql(`update public.attempts set day = day - 9 where id in (select id from public.attempts where user_id = '${id}' limit 1)`); assert.ok((await by()).comeback.won)
+  // a report that was checked
+  await ok(c.rpc('report_question', { p_question: qs[0].id, p_note: 'typo here' })); assert.ok(!(await by())['eagle-eye'])
+  await ok(owner.from('reports').update({ resolved: true }).eq('user_id', id)); assert.ok((await by())['eagle-eye'].won)
+  n = await news(); assert.equal(n.items.filter((x) => x.kind === 'report').length, 1); assert.ok(n.fresh >= 4)
+  await ok(c.rpc('news_seen')); assert.equal((await news()).fresh, 0)
+  // a party of five, and its messages
+  const p = await ok(c.rpc('create_party', { p_name: `Five ${tag}` })), code = sql(`select code from public.parties where name = 'Five ${tag}'`), friends = await Promise.all(['f1', 'f2', 'f3', 'f4'].map((x) => fresh(`${x}`)))
+  for (const f of friends.slice(0, 3)) await ok(f.rpc('join_party', { p_code: code })); assert.ok(!(await by()).party)
+  await ok(friends[3].rpc('join_party', { p_code: code })); assert.ok((await by()).party.won)
+  const party = sql(`select id from public.parties where name = 'Five ${tag}'`); await ok(friends[0].rpc('party_say', { p_party: party, p_body: 'hi' })); await ok(friends[1].rpc('party_say', { p_party: party, p_body: 'yo' }))
+  assert.equal((await news()).items.find((x) => x.kind === 'party').body, '2 new messages'); await ok(c.rpc('party_chat', { p_party: party })); assert.ok(!(await news()).items.some((x) => x.kind === 'party'))
+  // announcements: everyone, one year, and gone again
+  const now = Number(sql(`select private.study_year(0, (now() at time zone 'Africa/Cairo')::date)`)); await ok(c.from('profiles').update({ class_of: now - 3 }).eq('id', id))
+  for (const [t, y] of [['All', null], ['Three', 3], ['Four', 4]]) await ok(owner.rpc('announce', { p_title: `${t} ${tag}`, p_body: '', p_url: '/home', p_year: y }))
+  const mine = async () => (await news()).items.filter((x) => x.kind === 'news' && x.title.endsWith(tag)).map((x) => x.title.split(' ')[0]).sort()
+  assert.deepEqual(await mine(), ['All', 'Three']); await fails(c.rpc('announce', { p_title: 'x', p_body: '', p_url: '/home' }), /Admins only/); await fails(c.rpc('unannounce', { p_id: 1 }), /Admins only/)
+  await fails(owner.rpc('announce', { p_title: 'x', p_body: '', p_url: 'https://evil.example' })); await fails(owner.rpc('announce', { p_title: 'x', p_body: '', p_url: '//evil.example' }))
+  for (const t of ['All', 'Three', 'Four']) await ok(owner.rpc('unannounce', { p_id: Number(sql(`select id from public.notices where title = '${t} ${tag}'`)) })); assert.deepEqual(await mine(), [])
+  for (const t of ['notices', 'user_badges']) await fails(c.from(t).select()); void p
+})
+test('an exam without a mistake, and the day before an exam', async () => {
+  const c = await fresh('exm'), id = uid(`exm-${tag}@dent.asu.edu.eg`), has = async (x) => Boolean((await ok(c.rpc('my_badges'))).find((b) => b.id === x)?.won)
+  const more = []; for (let i = 0; i < 20; i++) more.push(await ok(owner.rpc('save_question', { p: mcq(100 + i) })))
+  const sid = await mcqs(c, 'exam', 30, 30), qs = (await ok(c.rpc('get_session', { p_session: sid }))).questions; assert.ok(qs.length >= 30)
+  for (const q of qs) await ok(answer(c, sid, q.id, right(q.id)))
+  assert.ok(!await has('flawless') && !await has('on-fire'), 'a running exam gives nothing away')
+  await ok(c.rpc('finish_session', { p_session: sid })); assert.ok(await has('flawless') && await has('on-fire')); assert.ok(!await has('exam-eve'))
+  sql(`insert into public.events (subject_id, kind, title, day) select '${subject}', 'exam', 'Eve ${tag}', day + 1 from public.attempts where user_id = '${id}' limit 1`); assert.ok(await has('exam-eve'))
+  sql(`delete from public.events where title = 'Eve ${tag}'`); await Promise.all(more.map((q) => owner.rpc('delete_question', { p_question: q })))
+})
 test('an import can be drafted, archived, published and deleted as one', async () => {
   const rows = [{ type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 1', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }, { type: 'enumerate', topic: 'Lec. 9 Batch: A', stem: 'Batch 2', model_answer: 'x' }, { type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 3', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }]
   assert.equal(await ok(owner.rpc('import_questions', { p_subject: subject, p_status: 'published', p_rows: rows })), 3)

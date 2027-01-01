@@ -12,7 +12,7 @@ const HOME = (name: string, goal: number, empty: boolean): Step[] => [
   { at: nav('/practice'), title: 'Practice', body: 'Choose a subject, the lectures and how many questions. Study explains every answer as you go. Exam runs against the clock.' },
   { at: nav('/progress'), title: 'Progress', body: 'Your accuracy, your speed and your weakest topics, so you know what to solve next.' },
   { at: nav('/parties'), title: 'Study parties', body: 'Start one and send your friends the link. You see each other’s week and can write to each other.' },
-  { at: '.hdr .tools', title: 'Badges and sound', body: 'You win badges as you solve, and you can stick them on your screen. The speaker turns sounds on.' },
+  { at: '.hdr .tools', title: 'Badges, news and sound', body: 'You win badges as you solve, some of them secret, and you can stick them on your screen. The bell has your news, and the speaker turns sounds on.' },
   { at: nav('/account'), title: 'Account', body: 'Put Cusp on your home screen, turn on reminders, change your class, or see this tour again.' },
   { title: 'That’s everything', body: empty ? 'Questions for your year are on their way. They show up here as soon as they are added.' : 'The best way to start is to solve. Try ten questions from all your subjects.' },
 ]
