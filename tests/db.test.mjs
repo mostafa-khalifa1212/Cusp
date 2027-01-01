@@ -277,7 +277,7 @@ const right = (q) => sql(`select id from public.options where question_id = '${q
 const mcqs = (c, mode, n, minutes = null) => ok(c.rpc('start_session', { p_subject: subject, p_topics: [], p_mode: mode, p_count: n, p_filter: 'all', p_minutes: minutes, p_kind: 'mcq' }))
 test('badges are kept, secrets stay secret, and the news reaches the right people', async () => {
   const mail = `bdg-${tag}@dent.asu.edu.eg`, c = await fresh('bdg'), id = uid(mail), by = async () => Object.fromEntries((await ok(c.rpc('my_badges'))).map((b) => [b.id, b])), news = () => ok(c.rpc('my_news'))
-  let b = await by(); assert.equal(Object.keys(b).length, 20); assert.equal(Object.values(b).filter((x) => x.won).length, 0)
+  let b = await by(); assert.equal(Object.keys(b).length, 21); assert.equal(Object.values(b).filter((x) => x.won).length, 0)
   assert.ok(b['secret-21'] && !b['night-owl']); assert.doesNotMatch(JSON.stringify(b), /midnight|night-owl|Flawless/, 'a secret does not give itself away')
   assert.equal((await news()).items.filter((x) => x.kind === 'badge').length, 0)
   const sid = await mcqs(c, 'study', 10), qs = (await ok(c.rpc('get_session', { p_session: sid }))).questions
@@ -332,6 +332,29 @@ test('admins see how a question went and who answered it; students do not', asyn
   await ok(b.rpc('finish_session', { p_session: exam })); n = await nums(); assert.deepEqual([n.graded, n.correct], [4, 3])
   const who = await ok(owner.rpc('question_people', { p_question: q })); assert.deepEqual(who.map((r) => [r.name, Number(r.score), r.pick]), [['qb', 1, 2], ['qb', 0, 1], ['qa', 1, 2], ['qa', 1, 2]])
   await fails(a.rpc('question_numbers', { p_question: q }), /Admins only/); await fails(a.rpc('question_people', { p_question: q }), /Admins only/)
+})
+test('the weekly board: first answers count, ties go to the better share, names can be hidden', async () => {
+  const people = {}; for (const k of ['ba', 'bb', 'bc', 'bd']) people[k] = { c: await fresh(k), id: uid(`${k}-${tag}@dent.asu.edu.eg`) }
+  const qs = []; for (let i = 0; i < 6; i++) { const q = await ok(owner.rpc('save_question', { p: mcq(700 + i) })); const o = await ok(owner.from('options').select('id,is_correct').eq('question_id', q)); qs.push({ q, yes: o.find((x) => x.is_correct).id, no: o.find((x) => !x.is_correct).id }) }
+  const play = async (k, marks) => { const { c, id } = people[k], s = sql(`with s as (insert into public.sessions (user_id, subject_id, mode) values ('${id}', '${subject}', 'study') returning id) select id from s`); for (const [i, good] of marks) { sql(`insert into public.session_questions (session_id, question_id, position) values ('${s}', '${qs[i].q}', ${i + 1})`); await ok(answer(c, s, qs[i].q, good ? qs[i].yes : qs[i].no)) } }
+  const ids = Object.values(people).map((p) => `'${p.id}'`).join(), rank = (week) => sql(`select string_agg(p.full_name || ':' || r.correct || '/' || r.answered, ' ' order by r.place) from private.week_rank(${week}) r join public.profiles p on p.id = r.user_id where p.id in (${ids})`), now = `private.week_of((now() at time zone 'Africa/Cairo')::date)`
+  assert.equal(sql(`select string_agg(private.week_of(d::date)::text, ' ') from unnest(array['2027-01-01', '2027-01-02', '2027-01-08', '2027-01-09']) d`), '2026-12-26 2027-01-02 2027-01-02 2027-01-09')
+  await play('ba', [[0, 1], [1, 1], [2, 0]]); await play('bb', [[0, 1], [1, 1]]); await play('bc', [[0, 1], [1, 1], [2, 1]]); await play('bd', [[0, 0]])
+  assert.equal(rank(now), 'bc:3/3 bb:2/2 ba:2/3', 'bb beats ba with the same number; nobody is there without a right answer')
+  await play('bd', [[0, 1]]); await play('bb', [[0, 1]]); assert.equal(rank(now), 'bc:3/3 bb:2/2 ba:2/3', 'a second try adds nothing')
+  sql(`update public.profiles set role = 'admin' where id = '${people.bc.id}'`); assert.equal(rank(now), 'bb:2/2 ba:2/3', 'admins are not ranked'); sql(`update public.profiles set role = 'student' where id = '${people.bc.id}'`)
+  // as if it were last week, with nobody else in it
+  const from = sql(`select value from public.server_state where key = 'board_from'`), closed = sql(`select value from public.server_state where key = 'board_closed'`)
+  try {
+    sql(`update public.server_state set value = to_jsonb((${now} - 14)::text) where key = 'board_from'; delete from public.server_state where key = 'board_closed'; delete from public.board_places where week = ${now} - 7; update public.attempts set day = ${now} - 7 where user_id in (${ids}); update public.attempts set day = day - 21 where user_id not in (${ids}) and day >= ${now} - 7 and day < ${now}`)
+    await ok(people.bb.c.from('profiles').update({ show_name: false }).eq('id', people.bb.id))
+    const boards = await Promise.all(Object.values(people).map((p) => ok(p.c.rpc('week_board')))); let b = boards[0]; if (!b.last.length) b = await ok(people.ba.c.rpc('week_board'))
+    assert.deepEqual(b.last.map((x) => [x.place, x.name, x.correct, x.me]), [[1, 'bc', 3, false], [2, null, 2, false], [3, 'ba', 2, true]]); assert.doesNotMatch(JSON.stringify(b), new RegExp(people.bb.id), 'no ids')
+    const news = (await ok(people.bc.c.rpc('my_news'))).items.filter((x) => /finished/.test(x.title)); assert.deepEqual(news.map((x) => x.title), ['You finished 1st last week'], 'told once')
+    assert.ok((await ok(people.bb.c.rpc('my_badges'))).find((x) => x.id === 'podium')?.won); assert.ok(!(await ok(people.bd.c.rpc('my_badges'))).some((x) => x.id === 'podium'))
+    sql(`update public.server_state set value = to_jsonb((${now} + 7)::text) where key = 'board_from'`); b = await ok(people.ba.c.rpc('week_board')); assert.ok(b.starts && !b.top.length, 'quiet before the first week')
+  } finally { sql(`update public.server_state set value = '${from}' where key = 'board_from'; delete from public.server_state where key = 'board_closed'`); if (closed) sql(`insert into public.server_state values ('board_closed', '${closed}')`) }
+  for (const t of ['board_places']) await fails(people.ba.c.from(t).select())
 })
 test('an import can be drafted, archived, published and deleted as one', async () => {
   const rows = [{ type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 1', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }, { type: 'enumerate', topic: 'Lec. 9 Batch: A', stem: 'Batch 2', model_answer: 'x' }, { type: 'mcq', topic: 'Lec. 9 Batch: B', stem: 'Batch 3', options: [{ body: 'a', is_correct: true }, { body: 'b' }] }]

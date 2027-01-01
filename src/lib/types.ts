@@ -4,7 +4,7 @@ export type Status = 'draft' | 'published' | 'archived'
 export type Mode = 'study' | 'exam'
 export const TYPES: Record<QType, string> = { mcq: 'Multiple choice', enumerate: 'Enumerate', compare: 'Compare', justify: 'Justify', classify: 'Classify' }
 
-export type Profile = { id: string; email: string; full_name: string; role: Role; active: boolean; banned_until?: string | null; ban_reason?: string; class_of?: number | null; class_checked?: number | null; only_subjects?: string[] | null }
+export type Profile = { id: string; email: string; full_name: string; role: Role; active: boolean; banned_until?: string | null; ban_reason?: string; class_of?: number | null; class_checked?: number | null; only_subjects?: string[] | null; show_name?: boolean }
 export type Blocked = { email: string; name: string; reason: string; created_at: string }
 export type Topic = { id: string; name: string; subject_id: string; position: number }
 export type Subject = { id: string; name: string; position: number; visible: boolean; year?: number | null; overview?: string; topics: Topic[] }
@@ -48,3 +48,11 @@ export type TopicProgress = Topic & { total: number; done: number; graded: numbe
 export type Message = { id: number; body: string; at: string; name: string; me: boolean }
 /** One import, and what has become of its questions. */
 export type ImportBatch = { id: string; created_at: string; total: number; topics: string[]; subject_id: string; subject: string; by: string | null; published: number; draft: number; archived: number; solved: number }
+
+export type Board = {
+  /** Set while the first week has not begun. */
+  starts: string | null; today: string; ends?: string; role: Role; people: number
+  top: { place: number; name: string | null; correct: number; answered: number; me: boolean }[]
+  me?: { place: number; correct: number; answered: number } | null; above?: number | null
+  last: { place: number; name: string | null; correct: number; me: boolean }[]
+}

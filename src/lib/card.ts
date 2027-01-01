@@ -1,4 +1,5 @@
 export type Card =
+  | { kind: 'place'; place: string; line: string; note: string }
   | { kind: 'score'; title: string; subject: string; percent: number; line: string }
   | { kind: 'streak'; days: number; best: number; week: { day: string; n: number; on: boolean }[] }
 
@@ -60,6 +61,13 @@ export async function drawCard(card: Card, site: string): Promise<Blob> {
     const x = L + 110, w = R - L - 220, y = T + 606
     round(x, y, w, 34, 17, WASH); if (card.percent > 0) round(x, y, Math.max(34, (w * card.percent) / 100), 34, 17, GOLD)
     text(card.line, T + 730, 56, INK)
+  } else if (card.kind === 'place') {
+    text('Cusp weekly board', T + 128, 50, SOFT)
+    text(card.place, T + 440, 330, BLUE, true, -0.06)
+    text('place this week', T + 540, 66, INK, true)
+    round(L + 110, T + 596, R - L - 220, 10, 5, GOLD)
+    text(card.line, T + 682, 54, INK)
+    text(card.note, T + 752, 44, SOFT)
   } else {
     text('My streak on Cusp', T + 128, 50, SOFT)
     text(String(card.days), T + 430, 330, BLUE, true, -0.06)
@@ -75,7 +83,7 @@ export async function drawCard(card: Card, site: string): Promise<Blob> {
   }
 
   // the invitation
-  const ask = card.kind === 'score' ? 'Can you beat it?' : 'Solve with me'
+  const ask = card.kind === 'score' ? 'Can you beat it?' : card.kind === 'place' ? 'Catch me if you can' : 'Solve with me'
   g.font = hd(62); g.letterSpacing = '-2px'
   const bw = g.measureText(ask).width + 110
   round(mid - bw / 2, 1432, bw, 126, 16, '#c79c00'); round(mid - bw / 2, 1420, bw, 126, 16, GOLD)

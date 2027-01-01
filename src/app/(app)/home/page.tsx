@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { PartyForms } from '@/components/PartyForms'
 import { type Party, PartyList } from '@/components/PartyList'
 import { Exams } from '@/components/Exams'
+import { WeekBoard } from '@/components/WeekBoard'
 import { YearCheck } from '@/components/YearCheck'
 import { studyYear } from '@/lib/year'
 import { HomeTour } from '@/components/Tour'
@@ -11,12 +12,13 @@ import { WeakList } from '@/components/WeakList'
 import { ShareCard } from '@/components/ShareCard'
 import { Count } from '@/components/Count'
 import { Bar, Box, Fig, SheetBg } from '@/components/ui'
+import type { Board } from '@/lib/types'
 import { addDays, dayName, hours, pct, plural, secs, share } from '@/lib/format'
-import { call, getClasses, getEvents, getStats, requireProfile } from '@/lib/supabase/server'
+import { call, getClasses, getEvents, getStats, requireProfile, tryCall } from '@/lib/supabase/server'
 
 export const metadata: Metadata = { title: 'Home' }
 export default async function Home({ searchParams }: { searchParams: Promise<{ tour?: string }> }) {
-  const [me, s, parties, events, { tour }] = await Promise.all([requireProfile(), getStats(), call<Party[]>('my_parties'), getEvents(), searchParams])
+  const [me, s, parties, events, { tour }, board] = await Promise.all([requireProfile(), getStats(), call<Party[]>('my_parties'), getEvents(), searchParams, tryCall<Board>('week_board').catch(() => null)]) // Home works without the board
   const soon = (events ?? []).filter((e) => e.kind !== 'exam' && e.day >= s.today && e.day <= addDays(s.today, 14) && (!e.subject_id || s.subjects.some((x) => x.id === e.subject_id)))
   const by = new Map(s.days.map((d) => [d.day, d.n]))
   const week = Array.from({ length: 7 }, (_, i) => addDays(s.today, i - 6))
@@ -43,6 +45,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
       </section>
 
       <Exams s={s} events={events} />
+
+      {board && <WeekBoard b={board} />}
 
       {soon.length > 0 && <section className="stack"><h2>Coming up</h2><Box className="qlist">{soon.map((e) => { const x = s.subjects.find((o) => o.id === e.subject_id); return <div className="event" key={e.id}><b>{dayName(e.day, { weekday: 'short', day: 'numeric', month: 'short' })}</b><span>{e.title}</span>{x && <Link className="soft" href={`/subjects/${x.id}`}>{x.name}</Link>}</div> })}</Box></section>}
 
