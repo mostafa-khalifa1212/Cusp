@@ -27,7 +27,7 @@ function Pick({ id, name, nickname, real, onSaved }: { id: string; name: string;
   }
   return <div className="stack">
     <div className="names" role="group" aria-label="How you appear on the weekly board">
-      <button type="button" aria-pressed={v === false} disabled={busy} onClick={() => choose(false)}><b>{nick}</b><small>A nickname. Other students don’t see who you are.</small></button>
+      <button type="button" aria-pressed={v === false} disabled={busy} onClick={() => choose(false)}><b>{nick}</b><small>A nickname. Your real name stays hidden, but friends in your parties may guess from your numbers.</small></button>
       <button type="button" aria-pressed={v === true} disabled={busy} onClick={() => choose(true)}><b>{name}</b><small>Your real name</small></button>
     </div>
     <div><button type="button" className="link" disabled={busy} onClick={another}>Give me another nickname</button></div>

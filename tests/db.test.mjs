@@ -208,6 +208,15 @@ test('joining a party: said once, the owner hears, and email only to people who 
   await ok(service.rpc('server_quiet', { p_user: id('pj') })); assert.equal(sql(`select tell_email from public.profiles where id = '${id('pj')}'`), 'f')
   for (const [f, a] of [['server_party_joined', { p_party: p, p_user: id('pj') }], ['server_message_emails', { p_message: five }], ['server_quiet', { p_user: id('po') }]]) await fails(owner.rpc(f, a))
 })
+test('parties on Home: this week, each question once, the busiest first', async () => {
+  const [a, b] = [await fresh('ra'), await fresh('rb')], id = (n) => uid(`${n}-${tag}@dent.asu.edu.eg`), make = async (name) => { const p = await ok(a.rpc('create_party', { p_name: name })); await ok(b.rpc('join_party', { p_code: (await ok(a.rpc('party_board', { p_party: p }))).code })); return p }
+  const c = await fresh('rc'), both = await make('Both'), alone = await ok(a.rpc('create_party', { p_name: 'Alone' })), ranks = (x) => ok(x.rpc('my_party_ranks')); assert.deepEqual(await ranks(c), [])
+  const qs = []; for (let i = 0; i < 3; i++) { const q = await ok(owner.rpc('save_question', { p: mcq(800 + i) })), o = await ok(owner.from('options').select('id,is_correct').eq('question_id', q)); qs.push([q, o.find((x) => x.is_correct).id, o.find((x) => !x.is_correct).id]) }
+  const play = async (x, n, marks) => { const s = sql(`with s as (insert into public.sessions (user_id, subject_id, mode) values ('${id(n)}', '${subject}', 'study') returning id) select id from s`); for (const [i, good] of marks) { sql(`insert into public.session_questions (session_id, question_id, position) values ('${s}', '${qs[i][0]}', ${i + 1})`); await ok(answer(x, s, qs[i][0], good ? qs[i][1] : qs[i][2])) } }
+  await play(a, 'ra', [[0, 1], [1, 0]]); await play(a, 'ra', [[0, 1]]); await play(b, 'rb', [[0, 1], [1, 1], [2, 0]]); await ok(b.rpc('party_say', { p_party: both, p_body: 'hey' }))
+  const r = await ranks(a); assert.deepEqual(r.map((x) => [x.id, x.unread]), [[both, 1], [alone, 0]]); assert.deepEqual(r[0].people, [{ place: 1, name: 'rb', me: false, correct: 2 }, { place: 2, name: 'ra', me: true, correct: 1 }])
+  sql(`update public.attempts set day = day - 7 where user_id = '${id('rb')}'`); assert.deepEqual((await ranks(a))[0].people.map((x) => [x.name, x.correct]), [['ra', 1], ['rb', 0]], 'last week is over')
+})
 test('errors reach only the owner, once each', async () => {
   const say = (m, at = '/x') => s1.rpc('log_error', { p_message: m, p_detail: 'stack', p_path: at }), m = `boom ${tag}`
   sql('update public.errors set told_at = null'); assert.equal(await ok(say(m)), true); assert.equal(await ok(say(m)), false)

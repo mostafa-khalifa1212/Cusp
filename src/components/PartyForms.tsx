@@ -5,13 +5,25 @@ import { type FormEvent, useState } from 'react'
 import { browser } from '@/lib/supabase/client'
 import { Box } from './ui'
 
-export function PartyForms() {
+/** The start page of parties: create one, or join with a link. */
+export const PartyForms = () => <><Box className="stack"><h2>Start a party</h2><CreateParty /></Box><Box className="stack"><h2>Join a friend’s party</h2><JoinByLink /></Box></>
+export function JoinByLink() {
+  const router = useRouter()
+  const [v, setV] = useState(''), [err, setErr] = useState('')
+  const go = (e: FormEvent) => {
+    e.preventDefault()
+    const code = (v.match(/\/join\/([a-z0-9]+)/i)?.[1] ?? v.trim())
+    if (/^[a-z0-9]{4,20}$/i.test(code)) router.push(`/join/${code}`); else setErr('That is not an invite link. Ask your friend to copy it again.')
+  }
+  return <form className="stack" onSubmit={go}><label className="lbl">Invite link<small>Paste the link your friend sent you.</small><input className="field" required autoComplete="off" autoCapitalize="none" value={v} onChange={(e) => { setV(e.target.value); setErr('') }} /></label>{err && <p className="err" role="alert">{err}</p>}<div><button className="btn">Join</button></div></form>
+}
+export function CreateParty() {
   const router = useRouter()
   const [v, setV] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const send = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setErr(''); const { data, error } = await (await browser()).rpc('create_party', { p_name: v }); if (error) { setErr(error.message); setBusy(false) } else router.push(`/parties/${data}`) }
-  return <Box><form className="stack" onSubmit={send}><h2>Start a party</h2><label className="lbl">Party name<small>You get a link to send to your friends. To join a friend’s party, open the link they send you.</small><input className="field" required maxLength={40} autoComplete="off" value={v} onChange={(e) => setV(e.target.value)} /></label>{err && <p className="err" role="alert">{err}</p>}<div><button className="btn hot" disabled={busy}>Create party</button></div></form></Box>
+  return <form className="stack" onSubmit={send}><label className="lbl">Party name<small>You get a link to send to your friends.</small><input className="field" required maxLength={40} autoComplete="off" value={v} onChange={(e) => setV(e.target.value)} /></label>{err && <p className="err" role="alert">{err}</p>}<div><button className="btn hot" disabled={busy}>Create party</button></div></form>
 }
 export function JoinParty({ code }: { code: string }) {
   const router = useRouter()

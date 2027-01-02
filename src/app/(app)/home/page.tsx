@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { PartyForms } from '@/components/PartyForms'
+import { NoParty, PartyRank, type Ranked } from '@/components/PartyRank'
 import { type Party, PartyList } from '@/components/PartyList'
 import { Exams } from '@/components/Exams'
 import { WeekBoard } from '@/components/WeekBoard'
@@ -18,7 +18,7 @@ import { call, getClasses, getEvents, getStats, requireProfile, tryCall } from '
 
 export const metadata: Metadata = { title: 'Home' }
 export default async function Home({ searchParams }: { searchParams: Promise<{ tour?: string }> }) {
-  const [me, s, parties, events, { tour }, board] = await Promise.all([requireProfile(), getStats(), call<Party[]>('my_parties'), getEvents(), searchParams, tryCall<Board>('week_board').catch(() => null)]) // Home works without the board
+  const [me, s, parties, events, { tour }, board] = await Promise.all([requireProfile(), getStats(), tryCall<Ranked[]>('my_party_ranks').then(async (ranks) => ({ ranks, old: ranks ? [] : await call<Party[]>('my_parties') })), getEvents(), searchParams, tryCall<Board>('week_board').catch(() => null)]) // Home works without the board
   const soon = (events ?? []).filter((e) => e.kind !== 'exam' && e.day >= s.today && e.day <= addDays(s.today, 14) && (!e.subject_id || s.subjects.some((x) => x.id === e.subject_id)))
   const by = new Map(s.days.map((d) => [d.day, d.n]))
   const week = Array.from({ length: 7 }, (_, i) => addDays(s.today, i - 6))
@@ -46,7 +46,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
 
       <Exams s={s} events={events} />
 
-      {board && <WeekBoard b={board} />}
+      <div className={board ? 'duo' : ''}>
+        {board && <WeekBoard b={board} />}
+        <section className="stack" id="parties">
+          <div className="row"><h2>Your party</h2><Link className="link push" href="/parties">All parties</Link></div>
+          {parties.ranks?.length ? <PartyRank list={parties.ranks} /> : parties.old.length ? <PartyList list={parties.old} /> : <NoParty />}
+        </section>
+      </div>
 
       {soon.length > 0 && <section className="stack"><h2>Coming up</h2><Box className="qlist">{soon.map((e) => { const x = s.subjects.find((o) => o.id === e.subject_id); return <div className="event" key={e.id}><b>{dayName(e.day, { weekday: 'short', day: 'numeric', month: 'short' })}</b><span>{e.title}</span>{x && <Link className="soft" href={`/subjects/${x.id}`}>{x.name}</Link>}</div> })}</Box></section>}
 
@@ -66,11 +72,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
       </section>
 
       <WeakList topics={s.topics} title="Worth another look" limit={4} below={0.7} own />
-
-      <section className="stack">
-        <div className="row"><h2>Your study parties</h2>{parties.length > 0 && <Link className="link push" href="/parties">Start another</Link>}</div>
-        {parties.length ? <PartyList list={parties} /> : <><p>See how your week compares with your friends’. Start a party and send them the link.</p><PartyForms /></>}
-      </section>
     </div>
   )
 }
