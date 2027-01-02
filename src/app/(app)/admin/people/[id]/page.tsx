@@ -24,7 +24,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
       <div className="stack"><p><Link className="link" href="/admin/people">All people</Link></p>
         <h1 style={{ overflowWrap: 'anywhere' }}>{p.name || p.email}</h1>
         <p style={{ overflowWrap: 'anywhere' }}>{p.email} {p.role !== 'student' && <span className="tag">{p.role === 'owner' ? 'Owner' : 'Admin'}</span>}</p>
-        <p className="soft">{p.online ? <><Online on /> Online now</> : `Last online ${ago(p.last_seen)}`}, joined {stamp(p.joined)}{via && ` with ${via}`}{ban?.class_of && `, class of ${ban.class_of}${studyYear(ban.class_of) ? ` (year ${studyYear(ban.class_of)})` : ''}`}</p></div>
+        <p className="soft">{p.online ? <><Online on /> Online now</> : `Last online ${ago(p.last_seen)}`}, joined {stamp(p.joined)}{ban?.nickname && p.role === 'student' && `, nickname ${ban.nickname}`}{via && ` with ${via}`}{ban?.class_of && `, class of ${ban.class_of}${studyYear(ban.class_of) ? ` (year ${studyYear(ban.class_of)})` : ''}`}</p></div>
       <StatsView s={p.stats} own={false} />
       {ban?.ban_reason !== undefined && p.role === 'student' && <Moderate id={p.id} name={p.name || p.email} until={stillBanned(ban.banned_until)} reason={ban.ban_reason} />}
     </div>

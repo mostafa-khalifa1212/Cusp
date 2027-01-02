@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { SUPABASE_KEY, SUPABASE_URL, configured } from './lib/supabase/env'
 
-const OPEN = ['/login', '/auth/callback', '/auth/signout', '/api/cron/reminders']
+const OPEN = ['/login', '/auth/callback', '/auth/signout', '/api/cron/reminders', '/api/quiet']
 
 /** Keeps the sign-in fresh and sends signed-out visitors to the login page. The database enforces every permission itself. */
 export async function proxy(req: NextRequest) {

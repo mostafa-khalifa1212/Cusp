@@ -20,7 +20,7 @@ export function WeekBoard({ b }: { b: Board }) {
           {b.me.place <= 3 && <ShareCard className="btn sm push" card={{ kind: 'place', place: b.me.place as 1 | 2 | 3, correct: b.me.correct, percent: pct(b.me.correct, b.me.answered) }}>Share my place</ShareCard>}</div>
           : <p>You are not on the board yet. <Link className="link" href="/practice">Get one question right</Link> to join.</p>)}
       {b.last.length > 0 && <p className="small"><b>Last week:</b> {b.last.map((x) => `${nth(x.place)} ${who(x)}, ${x.correct}`).join('. ')}.</p>}
-      <p className="soft small">Multiple choice only. Each question counts once a week, by your first answer. You can hide your name on the <Link href="/account">Account page</Link>.</p>
+      <p className="soft small">Multiple choice only. Each question counts once a week, by your first answer. {b.as ? <>You show up as <b>{b.as}</b>. <Link href="/account#board-name">Change it</Link></> : <>You can hide your name on the <Link href="/account">Account page</Link>.</>}</p>
     </Box>
   </section>
 }

@@ -1,11 +1,12 @@
 import 'server-only'
+import { createHmac } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { SUPABASE_URL } from './supabase/env'
 
 /**
  * Messages the site sends by itself. Everything here is optional: without its settings (see SETUP.md) it stays quiet.
  *   SUPABASE_SECRET_KEY               notifications, and finding out who the admins are
- *   GMAIL_USER, GMAIL_APP_PASSWORD    email to admins
+ *   GMAIL_USER, GMAIL_APP_PASSWORD    email to admins, and about party messages
  */
 const KEY = process.env.SUPABASE_SECRET_KEY
 export const pushReady = Boolean(KEY && SUPABASE_URL)
@@ -20,12 +21,13 @@ export async function serverCall<T>(fn: string, args?: object): Promise<T> {
   return data as T
 }
 
+const smtp = process.env.SMTP_URL, user = process.env.GMAIL_USER, pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, '')
+export const mailReady = pushReady && Boolean(smtp || (user && pass))
+const from = `Cusp <${user ?? 'cusp@localhost'}>`
+const post = async () => { const { createTransport } = await import('nodemailer'); return smtp ? createTransport(smtp) : createTransport({ service: 'gmail', auth: { user, pass } }) }
 async function mail(to: string[], subject: string, text: string) {
-  const smtp = process.env.SMTP_URL, user = process.env.GMAIL_USER, pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, '')
-  if (!to.length || !(smtp || (user && pass))) return
-  const { createTransport } = await import('nodemailer')
-  const from = `Cusp <${user ?? 'cusp@localhost'}>`
-  await (smtp ? createTransport(smtp) : createTransport({ service: 'gmail', auth: { user, pass } })).sendMail({ from, to: from, bcc: to, subject: subject.replace(/\s+/g, ' ').slice(0, 150), text })
+  if (!to.length || !mailReady) return
+  await (await post()).sendMail({ from, to: from, bcc: to, subject: subject.replace(/\s+/g, ' ').slice(0, 150), text })
 }
 
 type Keys = { publicKey: string; privateKey: string }
@@ -68,3 +70,21 @@ export async function alertStaff(ownersOnly: boolean, note: Note, details = '') 
 }
 export const alertError = (message: string, detail: string, path: string) =>
   alertStaff(true, { title: 'Cusp: something broke', body: message.slice(0, 200), url: '/admin#errors', tag: 'error' }, `Page: ${path}\n\n${detail.slice(0, 3000)}`)
+
+export const quietKey = (id: string) => createHmac('sha256', KEY!).update(`quiet ${id}`).digest('hex').slice(0, 32)
+// Names are written by students, so nothing in them may turn into a link.
+const plain = (s: string) => s.replace(/[^\p{L}\p{M}\p{N} '’-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40)
+/** Email to party members who are away and have no phone notifications. The database picks them, so a busy chat is one email. */
+export async function mailParty(message: string | number, party: string, partyId: string, by: string) {
+  if (!mailReady) return
+  const people = await serverCall<{ user: string; email: string }[]>('server_message_emails', { p_message: message })
+  if (!people.length) return
+  const t = await post(), who = plain(by) || 'Someone', name = plain(party) || 'your party'
+  for (const p of people) {
+    const stop = `${SITE_URL}/api/quiet?u=${p.user}&k=${quietKey(p.user)}`
+    try {
+      await t.sendMail({ from, to: p.email, subject: `${who} wrote in ${name}`, headers: { 'List-Unsubscribe': `<${stop}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+        text: `${who} sent a message in your study party, ${name}.\n\nRead it here:\n${SITE_URL}/parties/${partyId}\n\nYou won't get another email about this party until you have opened it.\n\nStop these emails:\n${stop}\n` })
+    } catch (e) { console.error('party mail', (e as Error).message) }
+  }
+}

@@ -29,7 +29,8 @@ const bytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/
 type Prefs = { tell_reminders: boolean; tell_lectures: boolean; tell_messages: boolean }
 const KINDS: [keyof Prefs, string, string][] = [['tell_reminders', 'Reminders', 'In the evening, if today’s questions are not done yet'], ['tell_lectures', 'New lectures', 'When questions for a new lecture are added'], ['tell_messages', 'Party messages', 'When someone writes in your party']]
 
-export function Notifications({ id, prefs }: { id: string; prefs: Prefs }) {
+export function Notifications({ id, prefs, email }: { id: string; prefs: Prefs; email?: boolean }) {
+  const [mail, setMail] = useState(email)
   const [on, setOn] = useState<boolean | null>(null) // on this device
   const [p, setP] = useState(prefs)
   const [msg, setMsg] = useState('')
@@ -64,6 +65,7 @@ export function Notifications({ id, prefs }: { id: string; prefs: Prefs }) {
         {KINDS.map(([k, t, d]) => <label className="check" key={k}><input type="checkbox" checked={p[k]} onChange={(e) => change(k, e.target.checked)} /><span><b>{t}</b><small>{d}</small></span></label>)}
         <div><button type="button" className="btn" disabled={busy} onClick={stop}>Turn off on this device</button></div></>
       : <><p>A reminder in the evening if today’s questions aren’t done, new lectures, and messages from your parties. You choose which.</p><div><button type="button" className="btn hot" disabled={busy || on === null} onClick={start}>Turn on notifications</button></div></>}
+    {mail !== undefined && <label className="check"><input type="checkbox" checked={mail} onChange={async (e) => { const v = e.target.checked; setMail(v); setMsg(''); const { error } = await (await browser()).from('profiles').update({ tell_email: v }).eq('id', id); if (error) { setMail(!v); setMsg('Not saved. Try again.') } }} /><span><b>Email about party messages</b><small>Only when you are away and have no notifications on your phone. One email per party until you open it.</small></span></label>}
     {msg && <p className="err" role="alert">{msg}</p>}
   </Box>
 }

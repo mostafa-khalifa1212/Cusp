@@ -19,9 +19,12 @@ export function JoinParty({ code }: { code: string }) {
   const [busy, setBusy] = useState(false)
   const join = async () => {
     setBusy(true); setErr('')
-    const { data, error } = await (await browser()).rpc('join_party', { p_code: code })
-    if (!error) return router.replace(`/parties/${data}`)
-    setErr(/no party has that code/i.test(error.message) ? 'This link no longer works. Ask your friend for a new one.' : error.message); setBusy(false)
+    try {
+      const r = await fetch('/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) }), j = await r.json()
+      if (r.ok) return router.replace(`/parties/${j.id}`)
+      setErr(/no party has that code/i.test(j.error) ? 'This link no longer works. Ask your friend for a new one.' : j.error)
+    } catch { setErr('That didn’t work. Check your connection and try again.') }
+    setBusy(false)
   }
   return <>{err && <p className="err" role="alert">{err}</p>}<div className="row"><button type="button" className="btn hot" disabled={busy} onClick={join}>Join party</button><Link className="btn" href="/home">Not now</Link></div></>
 }

@@ -57,8 +57,8 @@ export function PartyChat({ party, mine, first }: { party: string; mine: boolean
       <div className="chat" ref={box} tabIndex={0} role="log" aria-label="Messages" onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60 }}>
         {more && <button type="button" className="link" onClick={older}>Show older messages</button>}
         {list.length === 0 && <p className="soft">Nobody has written yet. Say hello, or ask who is solving tonight.</p>}
-        {list.map((m, i) => <div key={m.id} className={`msg${m.me ? ' me' : ''}`}>
-          {!m.me && list[i - 1]?.name !== m.name && <b>{m.name}</b>}
+        {list.map((m, i) => m.kind === 'join' ? <p key={m.id} className="joined"><b>{m.me ? 'You' : m.name}</b> joined the party. {m.me ? 'Say hello!' : 'Welcome!'} <small>{ready ? when(m.at) : ''}</small></p> : <div key={m.id} className={`msg${m.me ? ' me' : ''}`}>
+          {!m.me && (list[i - 1]?.name !== m.name || list[i - 1].kind === 'join') && <b>{m.name}</b>}
           <p className="pre">{m.body}</p>
           <small>{ready ? when(m.at) : ''}{(m.me || mine) && <Del onYes={() => drop(m.id)} />}</small>
         </div>)}
